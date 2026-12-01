@@ -35,7 +35,7 @@
 <body>
 <div id="navbarMount"></div>
 <div class="loading-overlay" id="loadingOverlay"><div class="spinner"></div></div>
-
+ 
 <main class="page-container">
   <div class="page-header">
     <div style="display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:12px">
@@ -43,7 +43,7 @@
       <button class="btn btn-primary" onclick="openNewPR()">+ New Request</button>
     </div>
   </div>
-
+ 
   <div class="stats-grid">
     <div class="stat-card"><div class="stat-card-value" id="sTotal">—</div><div class="stat-card-label">Total Requests</div><div class="stat-card-icon"></div></div>
     <div class="stat-card" style="--accent:#3b82f6"><div class="stat-card-value" id="sOngoing">—</div><div class="stat-card-label">Ongoing</div><div class="stat-card-icon"></div></div>
@@ -51,9 +51,9 @@
     <div class="stat-card" style="--accent:#22c55e"><div class="stat-card-value" id="sClosed">—</div><div class="stat-card-label">Closed</div><div class="stat-card-icon"></div></div>
     <div class="stat-card" style="--accent:#dc2626"><div class="stat-card-value" id="sDeclined">—</div><div class="stat-card-label">Declined / Rejected</div><div class="stat-card-icon"></div></div>
   </div>
-
+ 
   <div id="actionBanner" style="display:none;margin-bottom:16px"></div>
-
+ 
   <div class="tabs">
     <button class="tab-btn active" data-tab="all" onclick="switchTab('all')">All Requests</button>
     <button class="tab-btn" data-tab="ongoing" onclick="switchTab('ongoing')"> Ongoing</button>
@@ -62,7 +62,7 @@
     <button class="tab-btn" data-tab="closed" onclick="switchTab('closed')"> Closed</button>
     <button class="tab-btn" data-tab="parts" onclick="switchTab('parts')"> Parts Catalog</button>
   </div>
-
+ 
   <div id="tabRequests">
     <div class="filter-bar">
 <input type="text" id="searchInput" placeholder="Search by project, PR #, or item note..." oninput="filterTable()" autocomplete="off"/>      <select id="filterPhase" onchange="filterTable()">
@@ -102,13 +102,13 @@
       </div>
     </div>
   </div>
-
+ 
   <div id="tabVendors" style="display:none">
     <div class="filter-bar"><input type="text" id="vendorSearch" placeholder="Search vendors..."/></div>
     <p style="font-size:0.78rem;color:var(--gray-4);margin-bottom:14px">Read-only view — contact the Procurement Manager to add or enquire about vendors.</p>
     <div class="vendor-grid" id="vendorGrid"><div style="color:var(--gray-4);padding:24px;grid-column:1/-1">Loading...</div></div>
   </div>
-
+ 
   <!-- ── PARTS CATALOG TAB (read-only for engineers) ── -->
   <div id="tabParts" style="display:none">
     <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:14px">
@@ -132,7 +132,7 @@
     </div>
   </div>
 </main>
-
+ 
 <!-- ════════════════════════════════════════════════════════
      NEW / EDIT REQUEST MODAL
      ════════════════════════════════════════════════════════ -->
@@ -143,7 +143,7 @@
       <button class="modal-close" onclick="closeModal('prFormModal')"></button>
     </div>
     <div class="modal-body" style="max-height:82vh;overflow-y:auto;padding-right:4px">
-
+ 
       <!-- ── Project Manager Approval Status ── -->
       <div id="pmApprovalSection" style="background:rgba(99,102,241,0.05);border:1px solid rgba(99,102,241,0.18);border-radius:var(--radius);padding:14px;margin-bottom:18px">
         <div style="font-size:0.82rem;font-weight:600;margin-bottom:10px">Do you already have Project Manager approval for this requirement?</div>
@@ -166,7 +166,7 @@
            Local Purchase requests go directly to the Procurement Manager for payment processing — no Project Manager clearance needed.
         </div>
       </div>
-
+ 
       <!-- ── Screenshot if Project Manager Already Approved ── -->
       <div id="pmScreenshotSection" style="display:none;padding:14px;border:1.5px solid rgba(99,102,241,0.25);border-radius:var(--radius);margin-bottom:18px;background:rgba(99,102,241,0.03)">
         <div style="font-size:0.82rem;font-weight:600;margin-bottom:8px;color:#6366f1"> Upload Project Manager Approval Screenshot <span style="color:var(--red)">*</span></div>
@@ -182,7 +182,7 @@
           <button class="btn btn-ghost btn-sm" style="margin-top:4px" onclick="clearPMScreenshot()"> Remove</button>
         </div>
       </div>
-
+ 
       <!-- ── Core Fields ── -->
       <div class="form-grid">
         <div class="form-group">
@@ -216,7 +216,7 @@
             <option value="">Select Project...</option>
           </select>
         </div>
-
+ 
         <!-- Project Phase — dropdown based on selected project -->
         <div class="form-group">
           <label class="form-label">Project Phase *</label>
@@ -224,7 +224,7 @@
             <option value="">Select project first...</option>
           </select>
         </div>
-
+ 
         <div class="form-group">
           <label class="form-label">Project Manager *</label>
           <div id="pmLockedDisplay" style="display:none;padding:8px 12px;background:var(--off-white);border:1.5px solid rgba(99,102,241,0.3);border-radius:var(--radius-sm);font-size:0.85rem;font-weight:600;color:#4338ca">
@@ -244,7 +244,7 @@
           <label class="form-label">Your Name</label>
           <input class="form-control" id="fTeam" readonly/>
         </div>
-
+ 
         <div class="form-group">
           <label class="form-label">Urgency</label>
           <select class="form-control" id="fUrgency">
@@ -253,7 +253,17 @@
             <option value="critical"> Within 48 hours</option>
           </select>
         </div>
-
+ 
+        <div class="form-group" id="techVerifGroup">
+          <label class="form-label">Technical Verification</label>
+          <select class="form-control" id="fTechVerif">
+            <option value="">As per default setting</option>
+            <option value="required">Required (I'll verify the datasheet before quotes)</option>
+            <option value="not_required">Not required</option>
+          </select>
+          <span style="font-size:0.71rem;color:var(--gray-4)">Procurement can still change this before quotations are uploaded</span>
+        </div>
+ 
         <div class="form-group" id="orderTypeGroup">
           <label class="form-label">Order Type <span style="color:var(--red)">*</span></label>
           <select class="form-control" id="fOrderType">
@@ -264,23 +274,23 @@
             <option value="inventory">Inventory Item</option>
           </select>
         </div>
-
+ 
         <div class="form-group">
           <label class="form-label">Vendor Suggestion <span style="color:var(--gray-4);font-weight:400">(optional)</span></label>
           <input class="form-control" id="fVendor" placeholder="Preferred vendor, if any"/>
         </div>
-
+ 
         <div class="form-group">
           <label class="form-label">Item Tag / Note <span style="color:var(--gray-4);font-weight:400">(optional, helps search later)</span></label>
           <input class="form-control" id="fItemNote" placeholder="e.g. gearbox seal, HDMI cable"/>
         </div>
-
+ 
         <!-- Product Link -->
         <div class="form-group full">
           <label class="form-label">Product Link <span style="color:var(--gray-4);font-weight:400">(optional)</span></label>
           <input class="form-control" id="fProductLink" type="url" placeholder="https://example.com/product"/>
         </div>
-
+ 
         <!-- Sourcing -->
         <div class="form-group full">
           <label class="form-label">Sourcing</label>
@@ -293,13 +303,13 @@
             </label>
           </div>
         </div>
-
+ 
         <div class="form-group full">
           <label class="form-label">Additional Notes / Description</label>
           <textarea class="form-control" id="fDesc" placeholder="Any additional context, special requirements, or references..." style="min-height:60px"></textarea>
         </div>
       </div>
-
+ 
       <!-- ── QC Criteria ── -->
       <div style="margin-top:14px;padding:14px;border:1px solid rgba(99,102,241,0.2);border-radius:var(--radius);background:rgba(99,102,241,0.03)">
         <div style="font-size:0.82rem;font-weight:600;margin-bottom:10px;color:#6366f1"> QC Criteria <span style="color:var(--gray-4);font-weight:400;font-size:0.72rem">(optional — helps engineer during quality check)</span></div>
@@ -318,7 +328,7 @@
           </div>
         </div>
       </div>
-
+ 
       <!-- ── Attachment / Supporting Docs ── -->
       <div style="margin-top:14px">
         <label class="form-label" style="margin-bottom:6px;display:block">Attachments <span style="color:var(--gray-4);font-weight:400;font-size:0.72rem">(drawings, specs, reference images)</span></label>
@@ -330,7 +340,7 @@
         </div>
         <div id="attachList" style="display:flex;flex-direction:column;gap:4px;margin-top:6px"></div>
       </div>
-
+ 
       <!-- ── BOM Upload ── -->
       <div style="margin-top:14px;padding:14px;border:1.5px dashed rgba(34,197,94,0.4);border-radius:var(--radius);background:rgba(34,197,94,0.03)">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
@@ -346,7 +356,7 @@
         </div>
         <div id="bomStatus" style="margin-top:8px;font-size:0.78rem"></div>
       </div>
-
+ 
       <!-- ── Parts / Items Table ── -->
       <div style="margin-top:16px">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
@@ -356,7 +366,7 @@
         <div id="partsEditorContainer"></div>
         <div id="customFieldsContainer"></div>
       </div>
-
+ 
     </div>
     <div class="modal-footer">
       <button class="btn btn-secondary" onclick="closeModal('prFormModal')">Cancel</button>
@@ -364,7 +374,7 @@
     </div>
   </div>
 </div>
-
+ 
 <!-- PR DETAIL MODAL -->
 <div class="modal-overlay" id="prModal">
   <div class="modal" style="max-width:860px">
@@ -376,10 +386,10 @@
     <div class="modal-footer" id="prModalFooter"><button class="btn btn-secondary" onclick="closeModal('prModal')">Close</button></div>
   </div>
 </div>
-
+ 
 <div id="toast-container"></div>
 <div id="footerMount"></div>
-
+ 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="../js/supabase-config.js"></script>
@@ -404,7 +414,7 @@ let selectedQuotationId=null;
 let isEditMode=false, editingParentId=null;
 let pmScreenshotBase64=null, selectedSourcing=[], attachedFiles=[];
 let attachSessionId=null; // namespaces Storage uploads for this form session, before the PR row exists
-
+ 
 function handleAttachmentDownload(e, url, fileName) {
   if (!url) return;
   if (url.startsWith('data:')) {
@@ -420,7 +430,7 @@ function handleAttachmentDownload(e, url, fileName) {
     } catch(err) { window.open(url, '_blank'); }
   }
 }
-
+ 
 // ── INIT ─────────────────────────────────────────────────────
 async function init() {
   currentUser=Session.require(['engineer','store_manager','qc_inspector']); if(!currentUser) return;
@@ -435,18 +445,18 @@ async function init() {
   renderDynamicFilterBar('dynamicFilterBar','engineer','filterTable',{includeSearch:false,includeClear:false});
   filterTable();
   showLoader(false);
-
+ 
   window.initNotifBell && window.initNotifBell(currentUser, function(prId){
     var pr = myRequests.find(function(r){return r.id===prId;});
     if(pr) openPRModal(prId);
   });
 }
-
+ 
 async function loadRequests() {
   myRequests = await dbFetch(() => db.from('procurement_requests').select(PR_LIST_COLUMNS + ', users!procurement_requests_assigned_pm_id_fkey(name)').eq('created_by',currentUser.id).order('updated_at',{ascending:false}), 'requests');
   updateStats(); renderBanner(); filterTable();
 }
-
+ 
 async function loadPMs() {
   // Includes master/director (not just project_manager) so that a project whose
   // default_pm_id (set in Projects) points at a Master Admin or Director still
@@ -456,7 +466,7 @@ async function loadPMs() {
   allPMs = await dbFetch(() => db.from('users').select('id,name,role,pm_type').in('role',['project_manager','master','director']).order('name'), 'PM list');
   refreshPMOptions();
 }
-
+ 
 // Rebuilds the Project Manager dropdown based on the Request For (NPD/Production) selection.
 function refreshPMOptions() {
   const sel=document.getElementById('fPMSelect');
@@ -472,13 +482,13 @@ function refreshPMOptions() {
   sel.innerHTML='<option value="">'+(reqFor==='production'?'Select Production PM':'Select Project Manager')+'</option>'+filtered.map(p=>`<option value="${p.id}">${p.name}${p.role!=='project_manager'?' ('+(roleLabel[p.role]||p.role)+')':''}</option>`).join('');
   if(filtered.some(p=>p.id===prevVal)) sel.value=prevVal;
 }
-
+ 
 function onRequestForChange() {
   refreshPMOptions();
   onProjectChange();
   updateClearanceManagerPreview();
 }
-
+ 
 // Live preview of who will grant requirement clearance (NPD/Production
 // designated approver, or the Antunes override for Antunes-flagged projects).
 // Not shown for Vendor Info / Local Purchase — LP mirrors the Quote Approver
@@ -500,17 +510,17 @@ async function updateClearanceManagerPreview() {
     el.textContent='Could not resolve (will be assigned by Master Admin if needed)';
   }
 }
-
+ 
 async function loadProjects() {
   allProjects = await dbFetch(() => db.from('projects').select('*,project_phases(id,name)').eq('is_active',true).order('name'), 'projects');
   populateProjectDropdown();
 }
-
+ 
 function populateProjectDropdown() {
   const sel=document.getElementById('fProjectSelect');
   sel.innerHTML='<option value="">Select Project...</option>'+allProjects.map(p=>`<option value="${p.id}">${p.name}</option>`).join('');
 }
-
+ 
 function onProjectChange() {
   const pid=document.getElementById('fProjectSelect').value;
   const project=allProjects.find(p=>p.id===pid);
@@ -547,13 +557,13 @@ function onProjectChange() {
   // Trigger phase-change check in case a phase is already selected
   onPhaseChange();
 }
-
+ 
 function onPhaseChange() {
   const phase = (document.getElementById('fPhaseSelect').value||'').toLowerCase().trim();
   const isProduction = phase === 'production';
   initPartsEditor('partsEditorContainer', _partsEditorRows.length ? _partsEditorRows : [{_id:1,part_number:'',name:'',qty:1,spec:''}], isProduction);
 }
-
+ 
 // ── STATS / BANNER ───────────────────────────────────────────
 function updateStats() {
   const declinedPhases=['rejected','qc_rejected','declined','lp_rejected'];
@@ -566,7 +576,7 @@ function updateStats() {
   document.getElementById('sClosed').textContent=myRequests.filter(r=>closedPhases.includes(r.phase)).length;
   document.getElementById('sDeclined').textContent=myRequests.filter(r=>declinedPhases.includes(r.phase)).length;
 }
-
+ 
 function renderBanner() {
   const items=myRequests.filter(r=>['quotations_shared','pending_tech_verification','grn_pending','vendor_info_shared'].includes(r.phase));
   const b=document.getElementById('actionBanner');
@@ -579,7 +589,7 @@ function renderBanner() {
     <button class="btn btn-primary btn-sm" onclick="switchTab('action')">Review Now</button>
   </div>`;
 }
-
+ 
 function switchTab(t) {
   activeTab=t;
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active',b.getAttribute('data-tab')===t));
@@ -590,10 +600,10 @@ function switchTab(t) {
   else if(t==='parts') loadEngPartsCatalog();
   else filterTable();
 }
-
+ 
 // ── PARTS CATALOG (read-only for engineer) ────────────────────
 let _engAllParts = [];
-
+ 
 async function loadEngPartsCatalog() {
   const tbody = document.getElementById('engPartsBody');
   tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:20px;color:var(--gray-4)">Loading...</td></tr>`;
@@ -608,7 +618,7 @@ async function loadEngPartsCatalog() {
   _engAllParts = data || [];
   renderEngPartsTable(_engAllParts);
 }
-
+ 
 function renderEngPartsTable(parts) {
   const tbody = document.getElementById('engPartsBody');
   if (!parts.length) {
@@ -636,7 +646,7 @@ function renderEngPartsTable(parts) {
     </tr>`;
   }).join('');
 }
-
+ 
 function filterEngPartsTable() {
   const s = document.getElementById('partsSearchEng').value.toLowerCase();
   if (!s) { renderEngPartsTable(_engAllParts); return; }
@@ -646,9 +656,9 @@ function filterEngPartsTable() {
     (p.category||'').toLowerCase().includes(s)
   ));
 }
-
+ 
 function clearFilters(){document.getElementById('searchInput').value='';document.getElementById('filterPhase').value='';const uf=document.getElementById('filterUrgency');if(uf)uf.value='';clearDynamicFilters('dynamicFilterBar','engineer','filterTable');}
-
+ 
 function filterTable() {
   const s=document.getElementById('searchInput').value.toLowerCase(), ph=document.getElementById('filterPhase').value;
   const urg=document.getElementById('filterUrgency')?.value||'';
@@ -667,7 +677,7 @@ function filterTable() {
   reqs=applyDynamicFilters(reqs,'dynamicFilterBar','engineer',['project_name']);
   renderTable(reqs);
 }
-
+ 
 function renderTable(reqs) {
   const tbody=document.getElementById('requestsBody');
   const emptyIcon={all:'',ongoing:'',action:'',declined:'',closed:''}[activeTab]||'';
@@ -697,7 +707,7 @@ function renderTable(reqs) {
     </tr>`;
   }).join('');
 }
-
+ 
 // ── FORM HELPERS ─────────────────────────────────────────────
 function onCategoryChange() {
   const cat=document.getElementById('fCategory').value;
@@ -708,17 +718,18 @@ function onCategoryChange() {
   document.getElementById('vendorInfoNote').style.display=isVI?'block':'none';
   document.getElementById('localPurchaseNote').style.display=isLP?'block':'none';
   document.getElementById('orderTypeGroup').style.display=(isVI||isLP)?'none':'flex';
+  { const tg=document.getElementById('techVerifGroup'); if(tg) tg.style.display=(isVI||isLP)?'none':'flex'; }
   if(isVI||isLP){document.getElementById('pmScreenshotSection').style.display='none';}
   updateClearanceManagerPreview();
 }
-
+ 
 function selectPMApproval(v) {
   selectedPMApproval=v;
   document.getElementById('pmOptYes').classList.toggle('selected',v==='already_approved');
   document.getElementById('pmOptNo').classList.toggle('selected',v==='needs_approval');
   document.getElementById('pmScreenshotSection').style.display=v==='already_approved'?'block':'none';
 }
-
+ 
 function handlePMScreenshot(e) {
   const file=e.target.files[0]; if(!file) return;
   if(file.size>5*1024*1024){showToast('File too large (max 5MB)','error');return;}
@@ -729,21 +740,21 @@ function handlePMScreenshot(e) {
     document.getElementById('pmSsZone').style.display='none';
   });
 }
-
+ 
 function clearPMScreenshot() {
   pmScreenshotBase64=null;
   document.getElementById('pmSsPreview').style.display='none';
   document.getElementById('pmSsZone').style.display='block';
   document.getElementById('pmSsFile').value='';
 }
-
+ 
 function toggleSourcing(val) {
   const idx=selectedSourcing.indexOf(val);
   if(idx>=0) selectedSourcing.splice(idx,1); else selectedSourcing.push(val);
   document.getElementById('srcDomestic').classList.toggle('selected',selectedSourcing.includes('domestic'));
   document.getElementById('srcInternational').classList.toggle('selected',selectedSourcing.includes('international'));
 }
-
+ 
 // ── ATTACHMENT HANDLING ──────────────────────────────────────
 function handleAttachDrop(e){e.preventDefault();document.getElementById('attachZone').classList.remove('dragover');handleAttachFiles({target:{files:e.dataTransfer.files}});}
 async function handleAttachFiles(e) {
@@ -769,7 +780,7 @@ function renderAttachList() {
     </div>`).join('');
 }
 function removeAttach(i){attachedFiles.splice(i,1);renderAttachList();}
-
+ 
 // ── BOM TEMPLATE DOWNLOAD ────────────────────────────────────
 function downloadBOMTemplate(e) {
   e.preventDefault();
@@ -787,7 +798,7 @@ function downloadBOMTemplate(e) {
   document.body.appendChild(a); a.click();
   setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); }, 1000);
 }
-
+ 
 // ── BOM UPLOAD ───────────────────────────────────────────────
 function handleBOMDrop(e){e.preventDefault();document.getElementById('bomZone').classList.remove('dragover');handleBOMFile({target:{files:e.dataTransfer.files}});}
 async function handleBOMFile(e) {
@@ -805,7 +816,7 @@ async function handleBOMFile(e) {
   }
   document.getElementById('bomFile').value='';
 }
-
+ 
 // ── NEW / EDIT PR ─────────────────────────────────────────────
  function openNewPR() {
   isEditMode=false; editingParentId=null;
@@ -834,8 +845,8 @@ async function handleBOMFile(e) {
   renderCustomFieldInputs('customFieldsContainer');
   openModal('prFormModal');
 }
-
-
+ 
+ 
 async function submitPR() {
   const cat=document.getElementById('fCategory').value;
   const isVI=cat==='vendor_info';
@@ -874,7 +885,7 @@ async function submitPR() {
     preferred_material:document.getElementById('fQcMaterial').value.trim()||null,
     custom:document.getElementById('fQcCustom').value.trim()||null
   };
-
+ 
   // ── LOCAL PURCHASE: single-approver flow. If this requester has a standing
   //    "always route to X" override, that override IS the Quote Approver for
   //    this LP request — and the Clearance Manager must be the same person
@@ -908,7 +919,7 @@ async function submitPR() {
       } catch(e){ console.warn('LP fallback approver check failed:',e.message); lpNeedsReassignment=true; }
     }
   }
-
+ 
   // ── Resolve WHO grants initial requirement clearance. This is independent
   //    of assigned_pm_id (the Quote Approver), which is resolved separately
   //    right below and is untouched by this routing step. ──
@@ -926,7 +937,7 @@ async function submitPR() {
     }
     showLoader(false);
   }
-
+ 
   // ── Resolve WHO owns final Quote Approval, from Master Admin's routing
   //    config (Master → Approval Routing → Quote Approval, per routing group
   //    / department, or a per-user fixed Quote override). The dropdown pick
@@ -942,7 +953,7 @@ async function submitPR() {
       }
     } catch(e){ console.warn('Quote approver routing failed, using manually-selected PM:',e.message); }
   }
-
+ 
   // ── Resolve WHO receives Director Approval if this request ever
   //    escalates by amount (pending_sandy_approval). Resolved now — before
   //    any quote/amount exists, same timing as Quote Approval above — from
@@ -955,9 +966,9 @@ async function submitPR() {
     try { directorApproverId=await resolveDirectorApprover(projectId,requestFor,discipline); }
     catch(e){ console.warn('Director approver routing failed — will use default Director queue:',e.message); }
   }
-
+ 
   const basePhase=(isLP&&lpNeedsReassignment)?'pending_master_reassignment':isLP?'lp_submitted':isVI?'procurement_active':(isEditMode||selectedPMApproval==='already_approved')?'procurement_active':(needsReassignment?'pending_master_reassignment':'pending_initial_pm_approval');
-
+ 
   const vals={
     request_category:cat,
     request_for:requestFor,
@@ -989,6 +1000,7 @@ async function submitPR() {
     phase_timestamps:(function(){var ts={'submitted':new Date().toISOString()};if(basePhase!=='submitted')ts[basePhase]=new Date().toISOString();return ts;})()
   };
   if(!isVI&&!isLP) vals.order_type=orderType;
+  if(!isVI&&!isLP){ const tv=document.getElementById('fTechVerif')?.value; if(tv) vals.tech_verification_status=tv; }
   showLoader(true);
   const{error,data}=await db.from('procurement_requests').insert(vals).select().single();
   showLoader(false);
@@ -998,7 +1010,7 @@ async function submitPR() {
   closeModal('prFormModal');
   await loadRequests();
 }
-
+ 
 // ── PR DETAIL ─────────────────────────────────────────────────
 async function openPR(id) {
   currentPR=myRequests.find(r=>r.id===id); if(!currentPR) return;
@@ -1022,7 +1034,7 @@ async function openPR(id) {
   const footer=document.getElementById('prModalFooter');
   footer.innerHTML=`<button class="btn btn-secondary" onclick="closeModal('prModal')">Close</button>`;
   let actionSection='';
-
+ 
   if(currentPR.phase==='vendor_info_shared') {
     actionSection=`<div class="action-section">
       <div class="action-section-title"> Vendor Information Received <span class="action-badge">ACTION REQUIRED</span></div>
@@ -1034,7 +1046,7 @@ async function openPR(id) {
       </div>
     </div>`;
   }
-
+ 
   // ── LOCAL PURCHASE STATUS VIEW (engineer read-only) ──
   if(currentPR.request_category==='local_purchase') {
     const lpPhaseInfo = {
@@ -1058,18 +1070,18 @@ async function openPR(id) {
       </div>`;
     }
   }
-
+ 
   if(currentPR.phase==='pending_tech_verification') {
     actionSection=buildDatasheetReviewSection(currentPR, dsRows);
     footer.innerHTML=`<button class="btn btn-secondary" onclick="closeModal('prModal')">Cancel</button>`;
   }
-
+ 
   if(currentPR.phase==='quotations_shared') {
     const quoteRoutingCfg = await _loadQuoteAmountRouting();
     actionSection=buildQuoteReview(quotations, quoteRoutingCfg.threshold_inr);
     footer.innerHTML=`<button class="btn btn-secondary" onclick="closeModal('prModal')">Cancel</button>`;
   }
-
+ 
   if(currentPR.phase==='grn_pending') {
     const qcCriteria=currentPR.qc_criteria;
     const parts=currentPR.parts||[];
@@ -1086,10 +1098,10 @@ async function openPR(id) {
         <td><input class="form-control" type="number" min="0" style="font-size:0.82rem" placeholder="0" id="grnAccpt_${i}" oninput="calcGRNRow(${i})"/></td>
         <td><input class="form-control" type="number" min="0" style="background:rgba(239,68,68,0.05);font-size:0.82rem" placeholder="0" id="grnRejct_${i}" readonly/></td>
       </tr>`).join('');
-
+ 
     actionSection=`<div class="action-section">
       <div class="action-section-title"> Goods Receipt Note (GRN) &amp; Quality Check <span class="action-badge">ACTION REQUIRED</span></div>
-
+ 
       <!-- GRN Header Info -->
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;padding:12px;background:var(--off-white);border:1px solid var(--border);border-radius:var(--radius)">
         <div><label class="form-label" style="font-size:0.7rem">GRN NUMBER *</label>
@@ -1105,7 +1117,7 @@ async function openPR(id) {
         <div><label class="form-label" style="font-size:0.7rem">GATE INWARD DATE</label>
           <input class="form-control" id="grnGateDate" placeholder="${today}" style="font-family:var(--font-mono);font-size:0.82rem"/></div>
       </div>
-
+ 
       ${qcCriteria&&(qcCriteria.preferred_color||qcCriteria.preferred_material||qcCriteria.custom)?`
       <div style="background:rgba(99,102,241,0.06);border:1px solid rgba(99,102,241,0.18);border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:12px">
         <div style="font-size:0.75rem;font-weight:600;color:#6366f1;margin-bottom:4px"> Expected QC Criteria</div>
@@ -1133,7 +1145,7 @@ async function openPR(id) {
           </tbody>
         </table>
       </div>
-
+ 
       <!-- QC Result + Remarks -->
       <div class="form-grid" style="margin-bottom:12px">
         <div class="form-group">
@@ -1149,7 +1161,7 @@ async function openPR(id) {
           <textarea class="form-control" id="qcNotes" rows="3" placeholder="Quantities verified, dimensions checked, defects noted..."></textarea>
         </div>
       </div>
-
+ 
       <!-- Signatures row -->
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 12px;background:var(--off-white);border:1px solid var(--border);border-radius:var(--radius)">
         <div><label class="form-label" style="font-size:0.7rem">RECEIVED BY</label>
@@ -1161,9 +1173,11 @@ async function openPR(id) {
     footer.innerHTML=`<button class="btn btn-secondary" onclick="closeModal('prModal')">Cancel</button>
       <button class="btn btn-primary" onclick="submitQC()">Submit GRN &amp; QC →</button>`;
   }
-
+ 
   if(canEditPR(currentPR,currentUser)) {
     footer.insertAdjacentHTML('afterbegin', `<button class="btn btn-secondary" onclick="enterRequestEditMode()" style="margin-right:auto">Edit Request</button>`);
+  } else if(canEditPartNumbers(currentPR,currentUser)) {
+    footer.insertAdjacentHTML('afterbegin', `<button class="btn btn-secondary" onclick="enterPartNumbersEditMode()" style="margin-right:auto">Add Part Numbers</button>`);
   }
   document.getElementById('prModalBody').innerHTML=
     `<div id="prDetailViewSection">`+
@@ -1186,7 +1200,7 @@ async function openPR(id) {
   openModal('prModal');
   setTimeout(function(){ window.initCommentBox && window.initCommentBox('commentInput','mentionDdEng'); }, 50);
 }
-
+ 
 //  EDIT OWN REQUEST (creates a new revision; the old one is kept)
 function enterRequestEditMode() {
   if (!currentPR) return;
@@ -1194,8 +1208,36 @@ function enterRequestEditMode() {
   if (!viewSec || !editSec) return;
   editSec.innerHTML = buildPRDetailEditableHTML(currentPR) + buildPREditReasonHTML();
   viewSec.style.display = 'none'; editSec.style.display = 'block';
-  initPartsEditor('reqEditPartsContainer', currentPR.parts||[], false);
+  initPartsEditor('reqEditPartsContainer', currentPR.parts||[], false, { showPartNumber: true });
   document.getElementById('prModalFooter').innerHTML = `<button class="btn btn-secondary" onclick="cancelRequestEdit()">Cancel</button><button class="btn btn-primary" onclick="saveRequestEdits()" style="margin-left:auto">Save Changes</button>`;
+}
+//  ADD PART NUMBERS (RM codes) after the normal edit window - only the codes change
+function enterPartNumbersEditMode() {
+  if (!currentPR) return;
+  const viewSec = document.getElementById('prDetailViewSection'), editSec = document.getElementById('prDetailEditSection');
+  if (!viewSec || !editSec) return;
+  editSec.innerHTML = `<div class="detail-key" style="margin-bottom:8px">BOM / Items &mdash; add part numbers</div><div id="reqEditPartsContainer"></div>` + buildPREditReasonHTML();
+  viewSec.style.display = 'none'; editSec.style.display = 'block';
+  initPartsEditor('reqEditPartsContainer', currentPR.parts||[], false, { partNumbersOnly: true });
+  const reasonEl = document.getElementById('editReqReason'); if (reasonEl && !reasonEl.value) reasonEl.value = 'Added part numbers (RM codes)';
+  document.getElementById('prModalFooter').innerHTML = `<button class="btn btn-secondary" onclick="cancelRequestEdit()">Cancel</button><button class="btn btn-primary" onclick="savePartNumberEdits()" style="margin-left:auto">Save Part Numbers</button>`;
+}
+async function savePartNumberEdits() {
+  if (!currentPR) return;
+  const reason = document.getElementById('editReqReason')?.value.trim() || '';
+  if (!reason) { showToast('Enter the reason for this change', 'error'); return; }
+  const parts = getPartsFromEditor();
+  if (parts.length !== (currentPR.parts||[]).length) { showToast('Items changed while editing - reload and try again', 'error'); return; }
+  // keep every item exactly as it was, only the part number (and catalog link) can change
+  const merged = (currentPR.parts||[]).map((old, i) => ({ ...old, part_number: parts[i].part_number || '', catalog_id: parts[i].catalog_id || old.catalog_id || null }));
+  showLoader(true);
+  const r = await savePRRevision(currentPR, { parts: merged }, reason, currentUser);
+  showLoader(false);
+  if (r.noChange) { showToast('Nothing was changed', 'info'); return; }
+  if (!r.ok) { showToast('Error saving part numbers: ' + r.error, 'error'); return; }
+  showToast('Part numbers saved \u2014 now Rev.' + r.revision, 'success');
+  await loadRequests();
+  await openPR(currentPR.id);
 }
 function cancelRequestEdit() { if (currentPR) openPR(currentPR.id); }
 async function saveRequestEdits() {
@@ -1212,7 +1254,7 @@ async function saveRequestEdits() {
   await loadRequests();
   await openPR(currentPR.id);
 }
-
+ 
 async function resolveVendorInfo(action) {
   showLoader(true);
   let updates={updated_at:new Date().toISOString()},comment='';
@@ -1225,7 +1267,7 @@ async function resolveVendorInfo(action) {
   if(error){showToast('Error: '+error.message,'error');return;}
   showToast('Done!','success');closeModal('prModal');await loadRequests();
 }
-
+ 
 function buildQuoteReview(quotations, thresholdInr) {
   thresholdInr = (typeof thresholdInr === 'number' && thresholdInr >= 0) ? thresholdInr : ENGINEER_APPROVAL_LIMIT;
   const thresholdDisplay = `₹${thresholdInr.toLocaleString('en-IN')}`;
@@ -1237,10 +1279,10 @@ function buildQuoteReview(quotations, thresholdInr) {
     <div style="background:rgba(99,102,241,0.07);border:1px solid rgba(99,102,241,0.2);border-radius:var(--radius-sm);padding:10px 14px;margin-bottom:16px;font-size:0.8rem;color:#4338ca">
       <strong>ℹ Routing rule (default — no other routing configured for this request):</strong> Quotes below ${thresholdDisplay} go to the <strong>Project Manager</strong>. Quotes of ${thresholdDisplay} or above go to the <strong>Director</strong> for approval. Set in Master → Approval Routing → Quote Amount Escalation.
     </div>
-
+ 
     <!--  VALIDATE -->
     <button class="btn btn-primary" style="width:100%;margin-bottom:12px" onclick="submitEngineerVerification()"> Validate & Forward for Approval</button>
-
+ 
     <!--  ISSUES PANEL -->
     <div style="border:1px solid rgba(245,158,11,0.3);border-radius:var(--radius);padding:14px;background:rgba(245,158,11,0.03)">
       <div style="font-size:0.82rem;font-weight:700;color:#92400e;margin-bottom:10px"> Quotes don't meet requirements?</div>
@@ -1253,7 +1295,7 @@ function buildQuoteReview(quotations, thresholdInr) {
           <option value="revise">Ask Procurement to re-attach relevant quotes</option>
         </select>
       </div>
-
+ 
       <!-- close reason -->
       <div id="issueClose" style="display:none">
         <div class="form-group" style="margin-bottom:10px">
@@ -1262,7 +1304,7 @@ function buildQuoteReview(quotations, thresholdInr) {
         </div>
         <button class="btn btn-danger" style="width:100%" onclick="submitEngineerClose()"> Close Request</button>
       </div>
-
+ 
       <!-- keep going note -->
       <div id="issueKeepGoing" style="display:none">
         <div class="form-group" style="margin-bottom:10px">
@@ -1271,7 +1313,7 @@ function buildQuoteReview(quotations, thresholdInr) {
         </div>
         <button class="btn btn-secondary" style="width:100%" onclick="submitEngineerKeepGoing()"> Add Note & Keep Going</button>
       </div>
-
+ 
       <!-- revise quotes -->
       <div id="issueRevise" style="display:none">
         <div class="form-group" style="margin-bottom:10px">
@@ -1283,14 +1325,14 @@ function buildQuoteReview(quotations, thresholdInr) {
     </div>
   </div>`;
 }
-
+ 
 function onEngineerIssueChange() {
   const val = document.getElementById('engineerIssueAction').value;
   document.getElementById('issueClose').style.display     = val==='close'      ? '' : 'none';
   document.getElementById('issueKeepGoing').style.display = val==='keep_going' ? '' : 'none';
   document.getElementById('issueRevise').style.display    = val==='revise'     ? '' : 'none';
 }
-
+ 
 // ── ENGINEER QUOTE VERIFICATION ─────────────────────────────
 // Threshold now lives in Master Admin → Approval Routing → Quote Amount
 // Escalation (admin_configs 'quote_amount_routing'). 5000 is only the
@@ -1299,7 +1341,7 @@ function onEngineerIssueChange() {
 // any code that reads this synchronously before the page's first await
 // still gets a sane value.
 let ENGINEER_APPROVAL_LIMIT = 5000; // INR threshold (refreshed from admin_configs below)
-
+ 
 // ── Close the request ────────────────────────────────────────
 async function submitEngineerClose() {
   const reason = document.getElementById('engineerCloseReason')?.value?.trim();
@@ -1319,7 +1361,7 @@ async function submitEngineerClose() {
   showToast('Request closed.','success');
   closeModal('prModal');await loadRequests();
 }
-
+ 
 // ── Keep going — add note ────────────────────────────────────
 async function submitEngineerKeepGoing() {
   const note = document.getElementById('engineerKeepNote')?.value?.trim();
@@ -1330,7 +1372,7 @@ async function submitEngineerKeepGoing() {
   showToast('Note added. Request remains active.','success');
   closeModal('prModal');await loadRequests();
 }
-
+ 
 // ── Send back to procurement for revised quotes ──────────────
 async function submitEngineerReviseRequest() {
   const note = document.getElementById('engineerReviseNote')?.value?.trim();
@@ -1348,17 +1390,17 @@ async function submitEngineerReviseRequest() {
   showToast('Sent back to Procurement for revised quotes.','warning');
   closeModal('prModal');await loadRequests();
 }
-
+ 
 // ── Validate & Forward (no selection — approver picks quote) ──
 async function submitEngineerVerification() {
   // Find any existing selected quotation, or use the highest-value one for routing threshold
   const selectedQ = prQuotations.find(q=>q.is_selected) || prQuotations[0];
   if(!selectedQ && !prQuotations.length){showToast('No quotations found','error');return;}
-
+ 
   // Pull the live, Master-configured threshold (falls back to 5000 if unset)
   const quoteRouting = await _loadQuoteAmountRouting();
   ENGINEER_APPROVAL_LIMIT = quoteRouting.threshold_inr;
-
+ 
   const amount = parseFloat(selectedQ.amount || 0);
   // Compute INR equivalent for threshold check.
   // Prefer the stored inr_amount column (set by procurement when uploading).
@@ -1378,7 +1420,7 @@ async function submitEngineerVerification() {
   }
   const needsDirector = amountINR >= ENGINEER_APPROVAL_LIMIT;
   const newPhase = needsDirector ? 'pending_sandy_approval' : 'pending_pm_final_approval';
-
+ 
   showLoader(true);
   const{error}=await db.from('procurement_requests').update({
     phase: newPhase,
@@ -1387,7 +1429,7 @@ async function submitEngineerVerification() {
     updated_at: new Date().toISOString(),
     phase_timestamps: addPhaseTimestamp(currentPR, newPhase)
   }).eq('id',currentPR.id);
-
+ 
   if(!error){
     const routedTo = needsDirector ? `Director (amount ≥ ₹${ENGINEER_APPROVAL_LIMIT.toLocaleString('en-IN')})` : 'Project Manager';
     await postComment(currentPR.id, currentUser.id,
@@ -1402,7 +1444,7 @@ async function submitEngineerVerification() {
     : ` Validated — forwarded to Project Manager.`,'success');
   closeModal('prModal');await loadRequests();
 }
-
+ 
 // selectQuotation removed — engineer no longer selects quotes.
 // Kept as no-op to avoid errors if called from shared renderQuotationCard
 function selectQuotation(qId) {
@@ -1422,7 +1464,7 @@ function selectQuotation(qId) {
     });
   });
 }
-
+ 
 // Calculate rejected = received - accepted for a GRN row
 function calcGRNRow(i) {
   const rcvd = parseInt(document.getElementById('grnRcvd_'+i)?.value||'0')||0;
@@ -1430,13 +1472,13 @@ function calcGRNRow(i) {
   const rjEl = document.getElementById('grnRejct_'+i);
   if(rjEl) rjEl.value = Math.max(0, rcvd - acpt);
 }
-
+ 
 async function submitQC() {
   const result=document.getElementById('qcResult').value;
   const notes=document.getElementById('qcNotes').value.trim();
   if(!result){showToast('Please select QC result','error');return;}
   if(!notes){showToast('Please add inspection notes','error');return;}
-
+ 
   // Collect GRN header fields
   const grnNumber = document.getElementById('grnNumber')?.value.trim()||'';
   const grnDate   = document.getElementById('grnDate')?.value.trim()||'';
@@ -1447,7 +1489,7 @@ async function submitQC() {
   const grnRecvBy = document.getElementById('grnReceivedBy')?.value.trim()||'';
   const grnQCBy   = document.getElementById('grnQCBy')?.value.trim()||'';
   if(!grnNumber){showToast('Please enter a GRN Number','error');return;}
-
+ 
   // Collect GRN rows
   const parts = currentPR.parts||[];
   const grnLines = parts.map((p,i)=>({
@@ -1460,7 +1502,7 @@ async function submitQC() {
     accepted: parseInt(document.getElementById('grnAccpt_'+i)?.value||'0')||0,
     rejected: parseInt(document.getElementById('grnRejct_'+i)?.value||'0')||0
   }));
-
+ 
   const grnData = {
     grn_number: grnNumber, grn_date: grnDate,
     invoice_no: grnInvoice, transporter: grnTransport,
@@ -1468,7 +1510,7 @@ async function submitQC() {
     received_by: grnRecvBy, qc_checked_by: grnQCBy,
     lines: grnLines
   };
-
+ 
   showLoader(true);
   const qcResultValue = result==='qc_passed' ? 'accepted' : 'rejected';
   const fullNotes = `GRN# ${grnNumber} | ${notes}`;
@@ -1486,7 +1528,7 @@ async function submitQC() {
   showToast(result==='qc_passed'?' GRN submitted & QC Passed!':' GRN submitted — QC rejected.','success');
   closeModal('prModal');await loadRequests();
 }
-
+ 
 // ── ADD COMMENT ─────────────────────────────────────────────
 async function addComment() {
   const input=document.getElementById('commentInput'),text=input?.value.trim();
@@ -1498,7 +1540,7 @@ async function addComment() {
     document.getElementById('commentsList').innerHTML=renderComments(c);
   }catch(e){showToast('Comment failed','error');}
 }
-
+ 
 init();
 </script>
 </body>
