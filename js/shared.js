@@ -3,7 +3,7 @@ function escHtml(str) {
   if (str == null) return '';
   return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
-
+ 
 // ══════════════════════════════════════════════════════════════
 // RESILIENT QUERY HELPER
 // FIX: every loadRequests()-style function across the app used to do
@@ -40,7 +40,7 @@ async function dbFetch(queryFn, label = 'data', { retries = 2, retryDelayMs = 50
   return [];
 }
 window.dbFetch = dbFetch;
-
+ 
 // ── MONOCHROME EMOJI / ICON REPLACER ─────────────────────────
 // Replaces common inline emoji characters in text nodes with simple
 // monochrome inline SVGs so the UI looks professional and consistent
@@ -56,13 +56,13 @@ window.dbFetch = dbFetch;
     '✅': '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><path d="M9 16.2l-3.5-3.5L4 14.2 9 19l12-12-1.5-1.5L9 16.2z" fill="currentColor"/></svg>',
     '✖': '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><path d="M18.3 5.71L12 12l6.3 6.29-1.41 1.41L10.59 13.41 4.29 19.71 2.88 18.3 9.17 12 2.88 5.71 4.29 4.3 10.59 10.59 16.88 4.3z" fill="currentColor"/></svg>'
   };
-
+ 
   function buildEmojiRegex(keys){
     const esc = k => k.replace(/[.*+?^${}()|[\\]\\]/g,'\\$&');
     const joined = keys.map(esc).join('|');
     return new RegExp('(' + joined + ')','g');
   }
-
+ 
   function replaceEmojiNodes(){
     if (!document.body) return;
     const keys = Object.keys(EMOJI_MAP);
@@ -83,7 +83,7 @@ window.dbFetch = dbFetch;
       tn.parentNode.replaceChild(span, tn);
     });
   }
-
+ 
   // Add a tiny stylesheet to ensure SVGs are monochrome and align nicely
   function injectStyle(){
     try{
@@ -92,17 +92,17 @@ window.dbFetch = dbFetch;
       document.head && document.head.appendChild(s);
     }catch(e){/*noop*/}
   }
-
+ 
   document.addEventListener('DOMContentLoaded', function(){ injectStyle(); try{ replaceEmojiNodes(); }catch(e){ console.warn('emoji replacer error', e); } });
 })();
-
-
+ 
+ 
 // ══════════════════════════════════════════════════════════════
 // SAFE FILE REGISTRY — eliminates base64-in-HTML-attribute bugs
 // All large file URLs are stored here; buttons reference by index only.
 // ══════════════════════════════════════════════════════════════
 const _fileRegistry = [];
-
+ 
 // ══════════════════════════════════════════════════════════════
 // APPROVAL ROUTING — CLEARANCE  vs.  QUOTE APPROVAL
 //
@@ -162,7 +162,7 @@ const _fileRegistry = [];
 // therefore any escalation) exists. See pm.html/engineer.html submission
 // and pending_sandy_approval handling, and master.html's Director tab.
 // ══════════════════════════════════════════════════════════════
-
+ 
 // Cached for the page's lifetime; Master's admin UI calls
 // _invalidateFallbackApproversCache() after saving so the next resolution
 // on that same page picks up the change immediately.
@@ -182,7 +182,7 @@ async function _loadFallbackApprovers() {
 window._loadFallbackApprovers = _loadFallbackApprovers;
 function _invalidateFallbackApproversCache() { _fallbackApproversCache = null; }
 window._invalidateFallbackApproversCache = _invalidateFallbackApproversCache;
-
+ 
 // ══════════════════════════════════════════════════════════════
 // QUOTE AMOUNT ESCALATION — Master-configurable ₹ threshold that decides
 // whether a request's quote goes to the Project Manager or is escalated to
@@ -229,7 +229,7 @@ async function _loadQuoteAmountRouting() {
 window._loadQuoteAmountRouting = _loadQuoteAmountRouting;
 function _invalidateQuoteAmountRoutingCache() { _quoteAmountRoutingCache = null; }
 window._invalidateQuoteAmountRoutingCache = _invalidateQuoteAmountRoutingCache;
-
+ 
 // ── ANTUNES LOCK ─────────────────────────────────────────────
 // A project flagged is_antunes sends EVERYTHING (clearance, quote approval,
 // director approval, Local Purchase) to one owner (Arpit), regardless
@@ -257,7 +257,7 @@ async function resolveAntunesOwnerForProject(projectId) {
   } catch (e) { console.warn('resolveAntunesOwnerForProject failed:', e.message); return null; }
 }
 window.resolveAntunesOwnerForProject = resolveAntunesOwnerForProject;
-
+ 
 async function resolveRoutedApprover(projectId, requestFor, discipline, approvalType) {
   if (!discipline || !requestFor) return null;
   approvalType = (approvalType === 'quote' || approvalType === 'director') ? approvalType : 'clearance';
@@ -315,7 +315,7 @@ window.resolveInitialApprover = function(projectId, requestFor, discipline) {
 window.resolveDirectorApprover = function(projectId, requestFor, discipline) {
   return resolveRoutedApprover(projectId, requestFor, discipline, 'director');
 };
-
+ 
 // True if this request cannot go straight to the auto-resolved approver and
 // instead needs a human at Master Admin to pick and forward it. With the
 // Fallback Approver (step 5 above) configured, resolvedApproverId should
@@ -331,7 +331,7 @@ function needsManualReassignment(requesterUser, resolvedApproverId) {
   return false;
 }
 window.needsManualReassignment = needsManualReassignment;
-
+ 
 // Single entry point used at submission time, for EITHER role. Priority:
 //  1. Fixed per-user override for this exact (request_for, approvalType) —
 //     "everything user A submits as NPD Quote goes straight to user B" —
@@ -352,10 +352,10 @@ window.needsManualReassignment = needsManualReassignment;
 // override/flag.
 async function resolveApproverForSubmission(requesterUser, projectId, requestFor, discipline, approvalType) {
   approvalType = approvalType === 'quote' ? 'quote' : 'clearance';
-
+ 
   const _antunes = await resolveAntunesOwnerForProject(projectId);
   if (_antunes) return { approverId: _antunes, needsReassignment: false };
-
+ 
   let liveUser = requesterUser;
   try {
     const { data, error } = await db.from('users')
@@ -366,7 +366,7 @@ async function resolveApproverForSubmission(requesterUser, projectId, requestFor
   } catch (e) {
     console.warn('[ROUTING] Could not refresh live routing flags for user, falling back to cached session:', e.message);
   }
-
+ 
   // Fixed override, split by request_for AND by approval type. Clearance
   // falls back to the legacy single override_approver_id (pre-split) only
   // if neither NPD/Production clearance field is set, so existing
@@ -380,11 +380,11 @@ async function resolveApproverForSubmission(requesterUser, projectId, requestFor
       ? (liveUser?.override_approver_production_id || (!liveUser?.override_approver_npd_id ? liveUser?.override_approver_id : null))
       : (liveUser?.override_approver_npd_id || (!liveUser?.override_approver_production_id ? liveUser?.override_approver_id : null));
   }
-
+ 
   if (overrideId && overrideId !== liveUser.id) {
     return { approverId: overrideId, needsReassignment: false };
   }
-
+ 
   let resolved = await resolveRoutedApprover(projectId, requestFor, discipline, approvalType);
   if (resolved && resolved === liveUser.id) {
     // Self-approval collision — try the universal fallback once before
@@ -397,7 +397,7 @@ async function resolveApproverForSubmission(requesterUser, projectId, requestFor
   return { approverId: resolved, needsReassignment };
 }
 window.resolveApproverForSubmission = resolveApproverForSubmission;
-
+ 
 // ── USER NAME LOOKUP CACHE ───────────────────────────────────
 // Lightweight, page-agnostic id → name lookup used to display Clearance
 // Manager / Quote Approver names without every page having to preload a
@@ -421,7 +421,7 @@ async function getUserName(userId) {
   return cache.get(userId) || '';
 }
 window.getUserName = getUserName;
-
+ 
 // ── LOCAL PURCHASE FIXED-ROUTING OVERRIDE ────────────────────
 // Local Purchase has a single approval step (assigned_pm_id acts as both
 // Clearance Manager and Quote Approver — there is no separate discipline
@@ -451,7 +451,7 @@ async function resolveLPFixedOverride(requesterUser, requestFor, projectId) {
   }
 }
 window.resolveLPFixedOverride = resolveLPFixedOverride;
-
+ 
 // ── EMAIL NOTIFICATION HELPER ────────────────────────────────
 async function notifyPhaseChange(prId, phase, triggerUserId) {
   try {
@@ -462,14 +462,14 @@ async function notifyPhaseChange(prId, phase, triggerUserId) {
     console.warn('Notification (non-blocking):', e.message);
   }
 }
-
+ 
 function _regFile(url, name) {
   // Reuse existing slot if same file already registered
   const existing = _fileRegistry.findIndex(f => f.url === url && f.name === name);
   if (existing !== -1) return existing;
   return _fileRegistry.push({url, name}) - 1;
 }
-
+ 
 function _safeDownload(url, fileName) {
   if (!url) return;
   if (url.startsWith('data:')) {
@@ -487,7 +487,7 @@ function _safeDownload(url, fileName) {
     a.target = '_blank'; document.body.appendChild(a); a.click(); a.remove();
   }
 }
-
+ 
 function _safePreview(url, name) {
   if (!url) return;
   // Use page-level preview if available (procurement/accounts pages inject attPreviewOverlay)
@@ -495,7 +495,7 @@ function _safePreview(url, name) {
   // Fallback: inline modal (for pages without the full preview engine)
   const isImg = /\.(png|jpe?g|gif|webp)$/i.test(name) || url.startsWith('data:image');
   const isPDF = /\.pdf$/i.test(name) || url.startsWith('data:application/pdf');
-
+ 
   // Browsers block base64 data URIs inside iframes (blank page / CSP violation).
   // Convert to a real Blob URL so the PDF viewer works.
   let pdfSrc = url;
@@ -509,7 +509,7 @@ function _safePreview(url, name) {
       blobUrlToRevoke = pdfSrc;
     } catch(e) { /* fall back to data URI */ }
   }
-
+ 
   const o = document.createElement('div');
   o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.82);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px';
   const inner = isImg
@@ -535,14 +535,14 @@ function _safePreview(url, name) {
   });
   document.body.appendChild(o);
 }
-
+ 
 function _downloadByIdx(i) { const f=_fileRegistry[i]; if(f) _safeDownload(f.url,f.name); }
 function _previewByIdx(i)  { const f=_fileRegistry[i]; if(f) _safePreview(f.url,f.name); }
 // ══════════════════════════════════════════════════════════════
 // ── DOUBLE-LOAD GUARD ───────────────────────────────────────
 if (!window._procureSharedLoaded) {
 window._procureSharedLoaded = true;
-
+ 
 // ── TOAST / LOADER / MODAL ──────────────────────────────────
 function showToast(msg, type='info') {
   const c=document.getElementById('toast-container'); if(!c)return;
@@ -553,7 +553,7 @@ function showToast(msg, type='info') {
 function showLoader(s){ const e=document.getElementById('loadingOverlay'); if(e)e.classList.toggle('active',s); }
 function openModal(id){ const m=document.getElementById(id); if(m){m.classList.add('active');document.body.style.overflow='hidden';} if(window.hydrateRevisionHistory) setTimeout(window.hydrateRevisionHistory,0); }
 function closeModal(id){ const m=document.getElementById(id); if(m){m.classList.remove('active');document.body.style.overflow='';} }
-
+ 
 // ── CONSTANTS ────────────────────────────────────────────────
 var CURRENCIES = typeof CURRENCIES !== 'undefined' ? CURRENCIES : ['USD','EUR','INR','RMB'];
 var SOURCING_OPTIONS = typeof SOURCING_OPTIONS !== 'undefined' ? SOURCING_OPTIONS : [{value:'domestic',label:'🏠 Domestic'},{value:'international',label:'🌍 International'}];
@@ -572,7 +572,7 @@ const PHASE_LEGACY_MAP = {
   'advance_rejected':   'advance_raised_to_accounts',
   'payment_requested':  'payment_raised_to_accounts',
 };
-
+ 
 function getPhaseBadge(phase){
   const map={
     submitted:['Submitted','badge-gray'],
@@ -616,7 +616,7 @@ function getPhaseBadge(phase){
   const[label,cls]=map[phase]||[phase,'badge-gray'];
   return `<span class="badge ${cls}">${label}</span>`;
 }
-
+ 
 function getUrgencyBadge(urgency){
   if(!urgency||urgency==='normal') return '';
   const map={
@@ -627,7 +627,7 @@ function getUrgencyBadge(urgency){
   if(!label) return '';
   return `<span style="font-size:0.68rem;font-weight:700;padding:2px 7px;border-radius:3px;${style};white-space:nowrap">${label}</span>`;
 }
-
+ 
 // ── NAVBAR / FOOTER ─────────────────────────────────────────
 function initNavbar(user) {
   const g=id=>document.getElementById(id);
@@ -648,14 +648,14 @@ function initNavbar(user) {
 }
 function roleLabel(r){return{master:'Master Admin',procurement_manager:'Procurement Manager',engineer:'Engineer',project_manager:'Project Manager',accounts:'Accounts',director:'Director',store_manager:'Store Manager',qc_inspector:'QC Inspector'}[r]||r;}
 function logout(){Session.clear();window.location.href='../index.html';}
-
+ 
 window.toggleUserMenu = function toggleUserMenu(e) {
   e.stopPropagation();
   const menu = document.getElementById('userNavMenu');
   if (!menu) return;
   menu.style.display = menu.style.display === 'none' ? 'block' : 'none';
 }
-
+ 
 function buildNavbar(user) {
   const navLinks = {
     master: [
@@ -702,7 +702,7 @@ function buildNavbar(user) {
     </div>
     <div class="nav-spacer"></div>
     <span class="nav-role-badge" id="navRoleBadge"></span>
-
+ 
     <!-- User Menu Wrap -->
     <div id="navUserWrap" style="position:relative">
       <div class="nav-user" style="cursor:pointer;user-select:none" onclick="toggleUserMenu(event)" title="Account options">
@@ -736,7 +736,7 @@ function buildNavbar(user) {
   setTimeout(() => refreshApprovalBadge(user), 0);
   return html;
 }
-
+ 
 // Live count of clearance items waiting on this user, shown on the
 // "Approvals" nav link so nobody has to be told a URL or remember to check.
 async function refreshApprovalBadge(user) {
@@ -753,7 +753,7 @@ async function refreshApprovalBadge(user) {
   }
 }
 window.refreshApprovalBadge = refreshApprovalBadge;
-
+ 
 function buildFooter() {
   return `<footer>
     <div class="footer-logo">
@@ -766,8 +766,8 @@ function buildFooter() {
     <div class="footer-links"><a href="#">Support</a><a href="#">Docs</a><a href="change-password.html">Change Password</a></div>
   </footer>`;
 }
-
-
+ 
+ 
 // ── PASSWORD CHANGE MODAL (injected once per page) ───────────
 function injectSharedModals() {
   if (document.getElementById('_sharedChangePasswordModal')) return;
@@ -802,7 +802,7 @@ function injectSharedModals() {
     </div>`;
   document.body.appendChild(el.firstElementChild);
 }
-
+ 
 window.openChangePasswordModal = function openChangePasswordModal() {
   const menu = document.getElementById('userNavMenu');
   if (menu) menu.style.display = 'none';
@@ -814,49 +814,49 @@ window.openChangePasswordModal = function openChangePasswordModal() {
   const modal = document.getElementById('_sharedChangePasswordModal');
   if (modal) { modal.classList.add('active'); document.body.style.overflow='hidden'; }
 }
-
+ 
 window.closeChangePasswordModal = function closeChangePasswordModal() {
   const m = document.getElementById('_sharedChangePasswordModal');
   if (m) { m.classList.remove('active'); document.body.style.overflow=''; }
 }
-
+ 
 window.submitPasswordChange = async function submitPasswordChange() {
   const oldPw = document.getElementById('_cpOld')?.value || '';
   const newPw = document.getElementById('_cpNew')?.value || '';
   const confirmPw = document.getElementById('_cpConfirm')?.value || '';
   const errEl = document.getElementById('_cpError');
-
+ 
   const showErr = msg => { if(errEl){errEl.textContent=msg;errEl.style.display='block';} };
   errEl.style.display = 'none';
-
+ 
   if (!oldPw || !newPw || !confirmPw) { showErr('All fields are required.'); return; }
   if (newPw.length < 6) { showErr('New password must be at least 6 characters.'); return; }
   if (newPw !== confirmPw) { showErr('New passwords do not match.'); return; }
-
+ 
   const user = Session.get();
   if (!user) { showErr('Session expired. Please log in again.'); return; }
-
+ 
   showLoader(true);
   // Verify current password
   const { data: userRec, error: fetchErr } = await db.from('users').select('id,password').eq('id', user.id).single();
   if (fetchErr || !userRec) { showLoader(false); showErr('Could not verify identity. Try logging out and in.'); return; }
   if (userRec.password !== oldPw) { showLoader(false); showErr('Current password is incorrect.'); return; }
-
+ 
   // Update password
   const { error: updateErr } = await db.from('users').update({ password: newPw }).eq('id', user.id);
   showLoader(false);
   if (updateErr) { showErr('Update failed: ' + updateErr.message); return; }
-
+ 
   closeChangePasswordModal();
   showToast('Password updated successfully!', 'success');
 }
-
+ 
 // ── WORKFLOW TRACK ──────────────────────────────────────────
 // PIPELINE_WF_STEPS is defined in supabase-config.js so it's
 // available to both shared.js and pages that don't load shared.js (e.g. admin.html)
 // Legacy flat alias kept for backward compat
 const WF_STEPS = PIPELINE_WF_STEPS.RFQ;
-
+ 
 function renderWorkflowTrack(phase, phaseTimestamps, createdAt, requestCategory) {
   var ts = Object.assign({}, phaseTimestamps || {});
   // Fall back to created_at for submitted timestamp
@@ -875,12 +875,12 @@ function renderWorkflowTrack(phase, phaseTimestamps, createdAt, requestCategory)
   var _pwf = typeof PIPELINE_WF_STEPS !== 'undefined' ? PIPELINE_WF_STEPS : null;
   var steps = (_pwf && _pwf[pipelineKey]) || (_pwf && _pwf.RFQ) || WF_STEPS || [];
   var pipelinePhaseOrder = steps.map(function(s){ return s.key; });
-
+ 
   var effectivePhase = phaseToStep[phase] || phase;
   var idx = pipelinePhaseOrder.indexOf(effectivePhase);
   if (idx === -1) idx = PHASE_ORDER.indexOf(effectivePhase); // fallback
   var isRej = phase === 'rejected';
-
+ 
   function shortDate(iso) {
     if (!iso) return '';
     var d = new Date(iso);
@@ -891,7 +891,7 @@ function renderWorkflowTrack(phase, phaseTimestamps, createdAt, requestCategory)
     var d = new Date(iso);
     return d.toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'});
   }
-
+ 
   return '<div class="workflow-track">' + steps.map(function(s, i) {
     var si = pipelinePhaseOrder.indexOf(s.key);
     if (si === -1) si = PHASE_ORDER.indexOf(s.key);
@@ -901,22 +901,22 @@ function renderWorkflowTrack(phase, phaseTimestamps, createdAt, requestCategory)
     // Optional phases (advance) shown as skipped if done but no timestamp
     var isSkipped = isDone && !hasTs && s.optional;
     var cls = isCurrent ? 'current' : (isDone && !isSkipped) ? 'done' : isSkipped ? 'skipped' : '';
-
+ 
     // Email notification indicator
     var emailKey = s.key + '_email_sent';
     var emailTs = ts[emailKey];
     var emailHtml = emailTs
       ? '<div class="wf-email-tag">✉ ' + shortDate(emailTs) + '</div>'
       : (isCurrent || isDone) && !isSkipped ? '<div class="wf-email-tag wf-email-pending"></div>' : '';
-
+ 
     var nodeStyle = '', labelStyle = '', nodeContent = isDone && !isSkipped ? '✓' : i + 1;
     var nodeLabel = s.label;
     if (isSkipped) { nodeStyle = 'style="background:var(--off-white);border-color:var(--border);color:var(--gray-4)"'; labelStyle = 'style="color:var(--gray-4)"'; nodeContent = '—'; }
-
+ 
     // Date: show for all done/current phases even if timestamp missing (show '—' placeholder)
     var dateStr = (isDone || isCurrent) && !isSkipped ? (shortDate(ts[s.key]) || '') : '';
     var dateHtml = '<div class="wf-date">' + dateStr + '</div>';
-
+ 
     return '<div class="wf-step ' + cls + '">' +
       '<div class="wf-node" ' + nodeStyle + '>' + nodeContent + '</div>' +
       '<div class="wf-label" ' + labelStyle + '>' + nodeLabel + '</div>' +
@@ -926,7 +926,7 @@ function renderWorkflowTrack(phase, phaseTimestamps, createdAt, requestCategory)
   (isRej ? '<div class="wf-step current"><div class="wf-node" style="background:var(--red);border-color:var(--red);color:white">✗</div><div class="wf-label" style="color:var(--red)">Rejected</div><div class="wf-date">' + shortDate(ts['rejected']) + '</div></div>' : '') +
   '</div>';
 }
-
+ 
 // ── LEAD TIME HELPERS ────────────────────────────────────────
 // holdSeconds/isOnHold/holdStartedAt are optional — omitting them behaves
 // exactly as before (plain created→closed/now day count). When supplied,
@@ -948,7 +948,7 @@ function leadTimeBadge(createdAt, closedAt, holdSeconds, isOnHold, holdStartedAt
   var suffix = isClosed ? 'd ✓' : isOnHold ? 'd ⏸' : 'd';
   return '<span style="font-family:var(--font-mono);font-size:0.7rem;padding:1px 7px;border-radius:10px;background:'+color+'15;color:'+color+';border:1px solid '+color+'35">'+days+suffix+'</span>';
 }
-
+ 
 // ── HOLD / CONTINUE ──────────────────────────────────────────
 // Lets Procurement Managers and the Master admin pause a request's lead-time
 // clock (e.g. waiting on an external dependency that isn't anyone's active
@@ -959,7 +959,7 @@ function canManageHold(user) {
   return !!user && (user.role === 'procurement_manager' || user.role === 'master');
 }
 window.canManageHold = canManageHold;
-
+ 
 async function setPRHold(prId, currentUser, reason) {
   const nowIso = new Date().toISOString();
   const { data: cur } = await db.from('procurement_requests').select('hold_history').eq('id', prId).single();
@@ -978,7 +978,7 @@ async function setPRHold(prId, currentUser, reason) {
   return { error };
 }
 window.setPRHold = setPRHold;
-
+ 
 async function clearPRHold(prId, currentUser) {
   const { data: cur } = await db.from('procurement_requests').select('hold_started_at,total_hold_seconds,hold_history').eq('id', prId).single();
   if (!cur) return { error: { message: 'Request not found' } };
@@ -1002,7 +1002,7 @@ async function clearPRHold(prId, currentUser) {
   return { error };
 }
 window.clearPRHold = clearPRHold;
-
+ 
 // Informational banner shown to everyone viewing a held request.
 function buildHoldBanner(pr) {
   if (!pr || !pr.is_on_hold) return '';
@@ -1016,7 +1016,7 @@ function buildHoldBanner(pr) {
   </div>`;
 }
 window.buildHoldBanner = buildHoldBanner;
-
+ 
 // Actionable hold/continue control, only rendered for users who can manage
 // holds (Procurement Manager, Master) and only for still-open requests.
 // Callers must define global handleHoldPR()/handleContinuePR() wrappers
@@ -1040,9 +1040,9 @@ function buildHoldControlHTML(pr, currentUser) {
   </div>`;
 }
 window.buildHoldControlHTML = buildHoldControlHTML;
-
-
-
+ 
+ 
+ 
 // ── PARTS TABLE RENDER (read-only) ──────────────────────────
 function renderPartsTable(parts) {
   if(!parts||!parts.length) return '';
@@ -1059,7 +1059,7 @@ function renderPartsTable(parts) {
     </table></div>
   </div>`;
 }
-
+ 
 // ── PR DETAIL HTML ──────────────────────────────────────────
 // ── EDITABLE REQUEST FORM (Procurement) ────────────────────────
 // Renders an editable version of the core request fields + BOM/parts.
@@ -1100,7 +1100,7 @@ function buildPRDetailEditableHTML(pr) {
 }
 function _shEsc(v) { return v==null ? '' : String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 window.buildPRDetailEditableHTML = buildPRDetailEditableHTML;
-
+ 
 function buildPRDetailHTML(pr, quotations=[], vendorName='', pmName='', extras={}) {
   // extras: { poData, advPayRec, payRec }
   // poData       = purchase_orders row (or null)
@@ -1131,7 +1131,7 @@ function buildPRDetailHTML(pr, quotations=[], vendorName='', pmName='', extras={
       ${pr.description?`<div class="detail-item" style="grid-column:1/-1"><div class="detail-key">Description / Notes</div><div class="detail-value" style="line-height:1.5">${pr.description}</div></div>`:''}
       ${pr.modification_note?`<div class="detail-item" style="grid-column:1/-1"><div class="detail-key" style="color:#6366f1">Modification Note</div><div class="detail-value">${pr.modification_note}</div></div>`:''}
     </div>
-
+ 
     ${pr.qc_criteria&&(pr.qc_criteria.preferred_color||pr.qc_criteria.preferred_material||pr.qc_criteria.custom)?`
     <div style="margin-top:14px;padding:12px 14px;background:rgba(99,102,241,0.05);border:1px solid rgba(99,102,241,0.18);border-radius:var(--radius)">
       <div class="detail-key" style="color:#6366f1;margin-bottom:8px">🔍 QC Criteria</div>
@@ -1141,7 +1141,7 @@ function buildPRDetailHTML(pr, quotations=[], vendorName='', pmName='', extras={
         ${pr.qc_criteria.custom?`<div class="detail-item" style="grid-column:1/-1"><div class="detail-key">Additional Criteria</div><div class="detail-value">${pr.qc_criteria.custom}</div></div>`:''}
       </div>
     </div>`:''}
-
+ 
     ${renderPartsTable(parts)}
     ${(pr.revision_no||0)>0?`<div data-rev-history="${pr.id}"></div>`:''}
     <div style="margin-top:12px;display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--off-white);border:1px solid var(--border);border-radius:var(--radius)">
@@ -1156,7 +1156,7 @@ function buildPRDetailHTML(pr, quotations=[], vendorName='', pmName='', extras={
     ${buildHoldBanner(pr)}
     ${extras.currentUser ? buildHoldControlHTML(pr, extras.currentUser) : ''}
     <div style="margin-top:16px">${renderWorkflowTrack(pr.phase, pr.phase_timestamps, pr.created_at, pr.request_category)}</div>
-
+ 
     ${(pr.phase==='advance_requested'||pr.phase==='advance_approved'||pr.phase==='advance_rejected')?`<div style="margin-top:14px;padding:12px 14px;background:${pr.phase==='advance_approved'?'rgba(22,163,74,0.06)':pr.phase==='advance_rejected'?'rgba(214,43,43,0.06)':'rgba(245,158,11,0.06)'};border:1px solid ${pr.phase==='advance_approved'?'rgba(22,163,74,0.25)':pr.phase==='advance_rejected'?'rgba(214,43,43,0.25)':'rgba(245,158,11,0.25)'};border-radius:var(--radius)">
       <div class="detail-key" style="color:${pr.phase==='advance_approved'?'#16a34a':pr.phase==='advance_rejected'?'var(--red)':'#b45309'};margin-bottom:6px">
         ${{advance_approved:' Advance Payment Approved',advance_rejected:' Advance Payment Rejected',advance_requested:'⏳ Advance Payment Pending'}[pr.phase]||'💳 Advance Payment'}
@@ -1166,12 +1166,12 @@ function buildPRDetailHTML(pr, quotations=[], vendorName='', pmName='', extras={
       <div class="detail-key" style="margin-bottom:8px">Quotations (${quotations.length})</div>
       <div style="display:flex;flex-direction:column;gap:8px">${quotations.map(q=>renderQuotationCard(q,false,pr.selected_quotation_id)).join('')}</div>
     </div>`:''}
-
+ 
     ${pr.vendor_info_details?`<div style="margin-top:14px;padding:14px;background:rgba(139,92,246,0.06);border:1px solid rgba(139,92,246,0.2);border-radius:var(--radius)">
       <div class="detail-key" style="color:#7c3aed;margin-bottom:6px">🏢 Vendor Information (from Procurement)</div>
       <p style="font-size:0.83rem;line-height:1.5;white-space:pre-wrap">${pr.vendor_info_details}</p>
     </div>`:''}
-
+ 
     ${pr.client_approval_screenshot?`<div style="margin-top:14px;padding:12px;background:rgba(22,163,74,0.06);border:1px solid rgba(22,163,74,0.2);border-radius:var(--radius)">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
         <div class="detail-key" style="color:#16a34a">✓ Client Approval</div>
@@ -1181,22 +1181,22 @@ function buildPRDetailHTML(pr, quotations=[], vendorName='', pmName='', extras={
       <img src="${pr.client_approval_screenshot}" style="max-width:100%;max-height:240px;object-fit:contain;border-radius:6px;border:1px solid var(--border)" onerror="this.style.display='none'"/>
       ${pr.client_approval_notes?`<p style="font-size:0.8rem;color:var(--gray-3);margin-top:6px">${pr.client_approval_notes}</p>`:''}
     </div>`:''}
-
+ 
     ${pr.pm_final_approval_notes?`<div style="margin-top:14px;padding:12px;background:${pr.pm_final_approval_status==='approved'?'rgba(22,163,74,0.06)':'rgba(214,43,43,0.06)'};border:1px solid ${pr.pm_final_approval_status==='approved'?'rgba(22,163,74,0.2)':'rgba(214,43,43,0.2)'};border-radius:var(--radius)">
       <div class="detail-key" style="color:${pr.pm_final_approval_status==='approved'?'#16a34a':'var(--red)'};margin-bottom:4px">Project Manager ${pr.pm_final_approval_status==='approved'?'Approved':'Rejected'}</div>
       <p style="font-size:0.83rem">${pr.pm_final_approval_notes}</p>
     </div>`:''}
-
+ 
     ${pr.rejection_reason?`<div style="margin-top:14px;padding:12px;background:rgba(214,43,43,0.06);border:1px solid rgba(214,43,43,0.18);border-radius:var(--radius)">
       <div class="detail-key" style="color:var(--red);margin-bottom:4px">Rejection Reason</div>
       <p style="font-size:0.83rem">${pr.rejection_reason}</p>
     </div>`:''}
-
+ 
     ${pr.qc_notes?`<div style="margin-top:14px;padding:12px;background:${pr.qc_result==='qc_passed'||pr.qc_result==='accepted'?'rgba(22,163,74,0.06)':pr.phase==='qc_rejected'?'rgba(124,58,237,0.06)':'rgba(214,43,43,0.06)'};border:1px solid ${pr.qc_result==='qc_passed'||pr.qc_result==='accepted'?'rgba(22,163,74,0.2)':pr.phase==='qc_rejected'?'rgba(124,58,237,0.25)':'rgba(214,43,43,0.2)'};border-radius:var(--radius)">
       <div class="detail-key" style="color:${pr.qc_result==='qc_passed'||pr.qc_result==='accepted'?'#16a34a':pr.phase==='qc_rejected'?'#7c3aed':'var(--red)'};margin-bottom:4px">QC — ${pr.qc_result==='qc_passed'||pr.qc_result==='accepted'?'Passed ✓':pr.phase==='qc_rejected'?'Rejected 🚫':'Failed ✗'}</div>
       <p style="font-size:0.83rem">${pr.qc_notes}</p>
     </div>`:''}
-
+ 
     ${(()=>{
       /* ── GRN / QC FORM (stored in qc_criteria.grn after engineer submits) ── */
       const grn = pr.qc_criteria?.grn;
@@ -1246,7 +1246,7 @@ function buildPRDetailHTML(pr, quotations=[], vendorName='', pmName='', extras={
         </div>
       </div>`;
     })()}
-
+ 
     ${(()=>{
       /* ── GENERATED PURCHASE ORDER ── */
       const po = extras.poData;
@@ -1266,7 +1266,7 @@ function buildPRDetailHTML(pr, quotations=[], vendorName='', pmName='', extras={
         ${extras.poActionsHTML?`<div style="padding:0 14px 12px;background:white;display:flex;gap:8px;flex-wrap:wrap">${extras.poActionsHTML}</div>`:''}
       </div>`;
     })()}
-
+ 
     ${(()=>{
       /* ── SMARTSHEET PAYMENT SCREENSHOTS ── */
       const adv = extras.advPayRec;
@@ -1325,7 +1325,7 @@ function buildPRDetailHTML(pr, quotations=[], vendorName='', pmName='', extras={
       return html;
     })()}`;
 }
-
+ 
 // ── QUOTATION CARD ──────────────────────────────────────────
 // selectedId may be a single id (legacy, single-select pages) or an array of
 // up to 2 ids (split-order pages, e.g. pm.html's multi-accept flow).
@@ -1366,9 +1366,9 @@ function renderQuotationCard(q, showSelectBtn=false, selectedId=null) {
     </div>
   </div>`;
 }
-
+ 
 function previewImage(url, name) { _safePreview(url, name); }
-
+ 
 // ── VENDOR VIEW ─────────────────────────────────────────────
 async function loadAndRenderVendors(gridId, searchId) {
   const {data} = await db.from('vendors').select('*').order('name');
@@ -1382,7 +1382,7 @@ async function loadAndRenderVendors(gridId, searchId) {
   }
   return allVendors;
 }
-
+ 
 function renderVendorCards(vendors, gridId, canEdit=false) {
   const grid=document.getElementById(gridId);
   if(!grid) return;
@@ -1403,7 +1403,7 @@ function renderVendorCards(vendors, gridId, canEdit=false) {
       ${v.contact_person?`<div class="vendor-meta"><span class="vendor-icon">👤</span>${v.contact_person}</div>`:''}
       ${v.email?`<div class="vendor-meta"><span class="vendor-icon">✉</span><a href="mailto:${v.email}" style="color:var(--red);text-decoration:none">${v.email}</a></div>`:''}
       ${v.phone?`<div class="vendor-meta"><span class="vendor-icon">📞</span>${v.phone}</div>`:''}
-
+ 
       ${(v.gstin||v.GSTIN)?`<div class="vendor-meta"><span class="vendor-icon">🧾</span>GSTIN: ${v.gstin||v.GSTIN}</div>`:''}
         ${v.country?`<div class="vendor-meta"><span class="vendor-icon">🌍</span>${v.country}</div>`:''}
         ${v.vendor_type?`<div class="vendor-meta"><span class="vendor-icon">🏷</span>${v.vendor_type}</div>`:''}
@@ -1423,7 +1423,7 @@ function renderVendorCards(vendors, gridId, canEdit=false) {
     </div>`;
   }).join('');
 }
-
+ 
 // ── VENDOR HISTORY MODAL ─────────────────────────────────────
 async function openVendorHistory(vendorId) {
   let ov=document.getElementById('_vendorHistoryModal');
@@ -1434,18 +1434,18 @@ async function openVendorHistory(vendorId) {
   }
   ov.innerHTML=`<div class="modal" style="max-width:960px"><div class="modal-header"><div class="modal-title">Vendor History</div><button class="modal-close" onclick="document.getElementById('_vendorHistoryModal').classList.remove('active')">✕</button></div><div class="modal-body" id="_vhBody"><div style="text-align:center;padding:24px;color:var(--gray-4)">Loading...</div></div><div class="modal-footer"><button class="btn btn-secondary" onclick="document.getElementById('_vendorHistoryModal').classList.remove('active')">Close</button></div></div>`;
   ov.classList.add('active');
-
+ 
   const [vendorRes, ratingsRes, ordersRes] = await Promise.all([
     db.from('vendors').select('*').eq('id',vendorId).single(),
     db.from('vendor_ratings').select('*,users(name),procurement_requests(project_name,request_number)').eq('vendor_id',vendorId).order('created_at',{ascending:false}),
     db.from('procurement_requests').select(PR_LIST_COLUMNS).eq('assigned_vendor_id',vendorId).order('created_at',{ascending:false})
   ]);
-
+ 
   const v = vendorRes.data||{};
   const ratings = ratingsRes.data||[];
   const orders = ordersRes.data||[];
   const pt = PAYMENT_TERMS_OPTIONS.find(p=>p.value===v.payment_terms);
-
+ 
   document.getElementById('_vhBody').innerHTML=`
     <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--border)">
       <div style="width:48px;height:48px;border-radius:10px;background:var(--off-white);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:1.4rem">🏢</div>
@@ -1501,7 +1501,7 @@ async function openVendorHistory(vendorId) {
       </div>
     </div>`;
 }
-
+ 
 // ── VENDOR ENQUIRY ───────────────────────────────────────────
 function openVendorEnquiry(vendor) {
   if(typeof vendor === 'string') {
@@ -1530,7 +1530,7 @@ function openVendorEnquiry(vendor) {
   </div>`;
   ov.classList.add('active');
 }
-
+ 
 // ── COMMENTS  
 // Cache of all users for @mention autocomplete
 var _allUsersCache = null;
@@ -1542,13 +1542,13 @@ async function _loadAllUsers() {
   return _allUsersCache;
 }
 window._loadAllUsers = _loadAllUsers;
-
+ 
 window.loadComments = async function (prId) {
   const { data, error } = await db.from('pr_comments').select('*,users(name)').eq('pr_id', prId).order('created_at');
   if (error) { console.error("Load comments error:", error); return []; }
   return data || [];
 };
-
+ 
 window.postComment = async function(prId, userId, text) {
   if (!text?.trim()) return;
   const { error } = await db.from('pr_comments').insert({ pr_id: prId, user_id: userId, comment: text.trim() });
@@ -1559,7 +1559,7 @@ window.postComment = async function(prId, userId, text) {
     await sendMentionNotifications(prId, userId, text, targets);
   }
 };
-
+ 
 // Finds every "@..." occurrence in the text and matches it against the real
 // user list, preferring the longest name match so multi-word names aren't
 // cut short and single-word names don't swallow the next sentence word
@@ -1567,7 +1567,7 @@ window.postComment = async function(prId, userId, text) {
 async function resolveMentionedUsers(text, actorId) {
   const users = await _loadAllUsers();
   if (!users.length) return [];
-
+ 
   // Build every possible match string per user: the full name, plus each
   // leading-word prefix (e.g. "Sandy Mehta" -> ["sandy mehta", "sandy"]).
   // This lets "@Sandy please approve" resolve to "Sandy Mehta" using just
@@ -1582,7 +1582,7 @@ async function resolveMentionedUsers(text, actorId) {
   }
   // Longest candidate strings first, so fuller names win over shorter ones.
   candidates.sort((a, b) => b.text.length - a.text.length);
-
+ 
   const found = new Map(); // id -> user
   const atRe = /@/g;
   let m;
@@ -1590,10 +1590,10 @@ async function resolveMentionedUsers(text, actorId) {
     const startIdx = m.index + 1;
     // Only consider the start of a mention (not mid-word, e.g. an email address)
     if (m.index > 0 && /\S/.test(text[m.index - 1])) continue;
-
+ 
     const rest = text.slice(startIdx);
     const restLower = rest.toLowerCase();
-
+ 
     for (const c of candidates) {
       if (restLower.startsWith(c.text)) {
         // Require the match to end at a word boundary (end of string,
@@ -1608,12 +1608,12 @@ async function resolveMentionedUsers(text, actorId) {
   }
   return [...found.values()];
 }
-
+ 
 async function sendMentionNotifications(prId, actorId, commentText, targets) {
   try {
     if (!targets?.length) return;
     const mentionedUserIds = targets.map(u => u.id);
-
+ 
     // Delegate to edge function — it handles both DB notification insert AND email.
     // NOTE: supabase-js functions.invoke() resolves with {data, error} on a
     // non-2xx response, it does NOT throw — so the error must be checked
@@ -1638,7 +1638,7 @@ async function sendMentionNotifications(prId, actorId, commentText, targets) {
 }
 window.sendMentionNotifications = sendMentionNotifications;
 window.resolveMentionedUsers = resolveMentionedUsers;
-
+ 
 function renderComments(comments) {
   if(!comments.length) return '<p style="color:var(--gray-4);font-size:0.78rem;text-align:center;padding:14px 0">No comments yet</p>';
   return `<div class="comment-list">${comments.map(c=>`
@@ -1650,7 +1650,7 @@ function renderComments(comments) {
       </div>
     </div>`).join('')}</div>`;
 }
-
+ 
 function highlightMentions(text) {
   if (!text) return '';
   // Escape HTML first
@@ -1660,7 +1660,7 @@ function highlightMentions(text) {
     '<span style="color:#6366f1;font-weight:600;background:rgba(99,102,241,0.08);border-radius:3px;padding:0 3px">@$1</span>'
   );
 }
-
+ 
 // ── BOM PARSER (CSV + XLSX) ─────────────────────────────────────────────
 // Exact BOM Template Columns (positions A→I):
 //   A: Sr. No.
@@ -1672,10 +1672,10 @@ function highlightMentions(text) {
 //   G: Unit of Measurement  (per-set unit)
 //   H: Total Qty
 //   I: Unit of Measurement  (total unit)
-
+ 
 function parseBOMRows(rows) {
   if (!rows || rows.length < 2) throw new Error('File has no data rows');
-
+ 
   // Normalize header (handles merged headers, extra rows, etc.)
   // Try up to row 3 to find the header row (some templates have title rows above)
   var headerRowIdx = 0;
@@ -1686,9 +1686,9 @@ function parseBOMRows(rows) {
       break;
     }
   }
-
+ 
   var header = rows[headerRowIdx].map(function(h){ return String(h||'').toLowerCase().trim(); });
-
+ 
   // Map exact template positions — fall back to flexible detection
   function col(tests, exactPos) {
     if (exactPos !== undefined && !header[exactPos]?.includes('uom') && !header[exactPos]?.includes('unit')) {
@@ -1700,7 +1700,7 @@ function parseBOMRows(rows) {
     }
     return -1;
   }
-
+ 
   // Template: A=Sr.No B=PartNo C=PartName D=MatSpec E=Dept F=QtyPerSet G=UOM H=TotalQty I=TotalUOM
   var snoIdx    = col(['sr. no','sr no','s.no','sno','#','sl no','serial']);
   var partNoIdx = col(['part number','part no','pn','code','item code']);
@@ -1711,7 +1711,7 @@ function parseBOMRows(rows) {
   var uomSetIdx = -1; // Col G — first "unit of measurement" that isn't col I
   var totalQtyIdx = col(['total qty','total quantity']); // Col H
   var totalUomIdx = -1; // Col I — second "unit of measurement"
-
+ 
   // Find the two UOM columns (G and I)
   var uomPositions = [];
   header.forEach(function(h, i) {
@@ -1719,17 +1719,17 @@ function parseBOMRows(rows) {
   });
   if (uomPositions.length >= 1) uomSetIdx   = uomPositions[0];
   if (uomPositions.length >= 2) totalUomIdx = uomPositions[1];
-
+ 
   if (nameIdx < 0) throw new Error('Could not find "Part Name" column. Please use the official BOM template.');
-
+ 
   var parts = [];
   for (var r = headerRowIdx + 1; r < rows.length; r++) {
     var row = rows[r];
     if (!row || row.every(function(c){ return !String(c||'').trim(); })) continue;
-
+ 
     var rawName = String(row[nameIdx] || '').trim();
     if (!rawName || rawName.toLowerCase() === 'nan' || rawName.toLowerCase() === 'example') continue;
-
+ 
     var partNo   = partNoIdx >= 0 ? String(row[partNoIdx] || '').trim() : '';
     var matSpec  = specIdx   >= 0 ? String(row[specIdx]   || '').trim() : '';
     var dept     = deptIdx   >= 0 ? String(row[deptIdx]   || '').trim() : '';
@@ -1744,20 +1744,20 @@ function parseBOMRows(rows) {
       else if (dl.includes('other'))     deptNorm = 'Others';
       else                               deptNorm = dept; // keep as-is
     }
-
+ 
     // Qty: prefer Total Qty (col H) if available and non-zero, else Qty per Set (col F)
     var totalQtyRaw = totalQtyIdx >= 0 ? String(row[totalQtyIdx] || '').replace(/[^0-9.]/g, '') : '';
     var qtySetRaw   = qtySetIdx   >= 0 ? String(row[qtySetIdx]   || '').replace(/[^0-9.]/g, '') : '';
     var qty = parseInt(totalQtyRaw) || parseInt(qtySetRaw) || 1;
-
+ 
     // UOM: prefer total UOM (col I) if available, else per-set UOM (col G)
     var totalUom = totalUomIdx >= 0 ? String(row[totalUomIdx] || '').trim() : '';
     var setUom   = uomSetIdx   >= 0 ? String(row[uomSetIdx]   || '').trim() : '';
     var uom = totalUom || setUom || 'pcs';
-
+ 
     // Part Number enrichment
     var partNoStr = (partNo && partNo !== 'NA' && partNo !== 'na') ? partNo : '';
-
+ 
     parts.push({
       name:       rawName,
       qty:        qty,
@@ -1767,11 +1767,11 @@ function parseBOMRows(rows) {
       part_number: partNoStr,
     });
   }
-
+ 
   if (!parts.length) throw new Error('No valid parts found. Please check your BOM file.');
   return parts;
 }
-
+ 
 function parseCSVToRows(text) {
   var lines = text.split(/\r?\n/);
   return lines.map(function(line){
@@ -1785,13 +1785,13 @@ function parseCSVToRows(text) {
     return result.map(function(c){ return c.replace(/^"|"$/g,''); });
   }).filter(function(r){ return r.length > 1 || (r.length===1 && r[0]); });
 }
-
+ 
 function parseBOMFile(file) {
   return new Promise(function(resolve, reject) {
     var reader = new FileReader();
     var isCSV  = /\.(csv|txt)$/i.test(file.name) || file.type === 'text/csv';
     var isXLSX = /\.(xlsx|xls|xlsm|ods)$/i.test(file.name) || file.type.includes('spreadsheet') || file.type.includes('excel');
-
+ 
     if (isCSV) {
       reader.onload = function(e) {
         try { resolve(parseBOMRows(parseCSVToRows(e.target.result))); }
@@ -1816,20 +1816,28 @@ function parseBOMFile(file) {
     }
   });
 }
-
+ 
 // ── PARTS EDITOR ─────────────────────────────────────────────
 var _partsEditorRows = _partsEditorRows || [];
 var _partsEditorProductionMode = false; // true when project phase is "Production"
 var _partsCatalogCache = null; // in-memory cache to avoid re-fetching
-
-function initPartsEditor(containerId, initialParts=[], productionMode=false) {
-  _partsEditorRows = initialParts.map((p,i)=>({...p,_id:p._id||i}));
+// opts.showPartNumber: show the (optional) Part Number / RM code column outside production mode
+//                      - used when editing an existing request so codes can be added later.
+// opts.partNumbersOnly: only the Part Number column is editable (requester adding RM codes
+//                      to a request that is past the normal edit window).
+var _partsEditorOpts = {};
+ 
+function initPartsEditor(containerId, initialParts=[], productionMode=false, opts={}) {
+  // ids start at 1: rows are looked up by _id, and 0 would be treated as "missing"
+  _partsEditorRows = initialParts.map((p,i)=>({...p,_id:p._id||i+1}));
   _partsEditorProductionMode = productionMode;
+  _partsEditorOpts = opts || {};
   renderPartsEditor(containerId);
-  if (productionMode && !_partsCatalogCache) _preloadPartsCatalog();
+  if ((productionMode || _partsEditorOpts.showPartNumber || _partsEditorOpts.partNumbersOnly) && !_partsCatalogCache) _preloadPartsCatalog();
 }
+function _partsShowPartNo() { return _partsEditorProductionMode || !!_partsEditorOpts.showPartNumber || !!_partsEditorOpts.partNumbersOnly; }
 window.initPartsEditor = initPartsEditor;
-
+ 
 // Pre-fetch parts catalog so autocomplete feels instant
 async function _preloadPartsCatalog() {
   _partsCatalogCache = await dbFetch(() => db.from('parts_catalog')
@@ -1860,35 +1868,51 @@ function renderPartsEditor(containerId) {
     if (id !== containerId) { var o = document.getElementById(id); if (o) o.innerHTML = ''; }
   });
   const pm = _partsEditorProductionMode;
+  const showPN = _partsShowPartNo();
+  const pnOnly = !!_partsEditorOpts.partNumbersOnly;
   c.innerHTML=`
+    ${pnOnly ? `<div style="margin-bottom:10px;padding:8px 12px;background:rgba(99,102,241,0.06);border:1px solid rgba(99,102,241,0.2);border-radius:6px;font-size:0.78rem;color:#4f46e5">
+      🔩 Adding part numbers only. Type a code or search the catalog by name. Items, quantities and specs can't be changed at this stage.
+    </div>` : ''}
+    ${showPN && !pm ? `<details style="margin-bottom:10px;font-size:0.78rem">
+      <summary style="cursor:pointer;color:#4f46e5">Paste part numbers / RM codes for many rows at once</summary>
+      <div style="margin-top:6px">
+        <textarea id="partsBulkPN" class="form-control" rows="4" style="font-family:var(--font-mono);font-size:0.75rem" placeholder="One code per line, in the same order as the items below. Leave a line blank to skip that row."></textarea>
+        <label style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:0.74rem"><input type="checkbox" id="partsBulkPNOverwrite" style="width:auto;margin:0"/> Overwrite codes already filled in</label>
+        <button type="button" class="btn btn-secondary btn-sm" style="margin-top:6px" onclick="applyBulkPartNumbers('${containerId}')">Fill part numbers</button>
+      </div>
+    </details>` : ''}
     ${pm ? `<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;padding:8px 12px;background:rgba(99,102,241,0.06);border:1px solid rgba(99,102,241,0.2);border-radius:6px;font-size:0.78rem;color:#6366f1">
       🔩 <strong>Production mode</strong> — Part numbers are required. Use the search to auto-fill from catalog.
     </div>` : ''}
     <div style="overflow-x:auto">
-    <table class="parts-table" style="width:100%;min-width:${pm?'720':'600'}px">
+    <table class="parts-table" style="width:100%;min-width:${showPN?'720':'600'}px">
       <thead><tr>
         <th style="width:28px">#</th>
-        ${pm ? `<th style="width:120px">Part Number *</th>` : ''}
+        ${showPN ? `<th style="width:130px">${pm ? 'Part Number *' : 'Part No. / RM Code'}</th>` : ''}
         <th>Part Name *</th>
         <th style="width:65px">Qty *</th>
         <th style="width:50px">UOM</th>
         <th style="width:110px">Department</th>
         <th>Material Spec</th>
-        <th style="width:36px"></th>
+        ${pnOnly ? '' : '<th style="width:36px"></th>'}
       </tr></thead>
       <tbody id="partsRows">${_partsEditorRows.map((p,i)=>partsRowHTML(i,p)).join('')}</tbody>
     </table>
     </div>
-    <button type="button" class="btn btn-ghost btn-sm" style="margin-top:8px;border:1px dashed var(--border-strong)" onclick="addPartsRow('${containerId}')">+ Add Part</button>
+    ${pnOnly ? '' : `<button type="button" class="btn btn-ghost btn-sm" style="margin-top:8px;border:1px dashed var(--border-strong)" onclick="addPartsRow('${containerId}')">+ Add Part</button>`}
   `;
 }
 function partsRowHTML(i, p={}) {
+  const E = _shEsc;
   const deptOpts = DEPT_OPTIONS.map(d=>`<option value="${d.val}" ${(p.department||'')==d.val?'selected':''}>${d.label}</option>`).join('');
-  const pm = _partsEditorProductionMode;
+  const showPN = _partsShowPartNo();
+  const lock = _partsEditorOpts.partNumbersOnly ? 'readonly tabindex="-1"' : '';
+  const lockSel = _partsEditorOpts.partNumbersOnly ? 'disabled' : '';
   const rid = p._id??i;
-  const partNumCell = pm ? `<td style="position:relative">
+  const partNumCell = showPN ? `<td style="position:relative">
     <input type="text" class="parts-table part-num-input" id="pnum-${rid}"
-      placeholder="Search #…" value="${p.part_number||''}"
+      placeholder="Search #…" value="${E(p.part_number)}"
       autocomplete="off"
       oninput="onPartNumInput(${rid}, this.value, '${_partsEditorContainerId}')"
       onchange="updatePartField(${rid},'part_number',this.value)"
@@ -1898,40 +1922,57 @@ function partsRowHTML(i, p={}) {
   return `<tr id="prow-${rid}">
     <td style="color:var(--gray-4);text-align:center;font-family:var(--font-mono);font-size:0.72rem">${i+1}</td>
     ${partNumCell}
-    <td><input type="text" class="parts-table" id="pname-${rid}" placeholder="e.g. M8 Bolt" value="${p.name||''}" onchange="updatePartField(${rid},'name',this.value)" style="width:100%;border:none;outline:none;font-family:var(--font-body);font-size:0.82rem;padding:2px 4px;background:transparent"/></td>
+    <td><input type="text" class="parts-table" id="pname-${rid}" placeholder="e.g. M8 Bolt" value="${E(p.name)}" ${lock} onchange="updatePartField(${rid},'name',this.value)" style="width:100%;border:none;outline:none;font-family:var(--font-body);font-size:0.82rem;padding:2px 4px;background:transparent"/></td>
     <td><div class="qty-cell">
-      <button type="button" class="qty-btn" onclick="changeQty(${rid},-1)">−</button>
-      <input type="number" class="qty-input" value="${p.qty||1}" min="1" onchange="updatePartField(${rid},'qty',+this.value||1)"/>
-      <button type="button" class="qty-btn" onclick="changeQty(${rid},1)">+</button>
+      ${lock ? '' : `<button type="button" class="qty-btn" onclick="changeQty(${rid},-1)">−</button>`}
+      <input type="number" class="qty-input" id="pqty-${rid}" value="${p.qty||1}" min="1" ${lock} onchange="updatePartField(${rid},'qty',+this.value||1)"/>
+      ${lock ? '' : `<button type="button" class="qty-btn" onclick="changeQty(${rid},1)">+</button>`}
     </div></td>
-    <td><input type="text" id="puom-${rid}" placeholder="pcs" value="${p.uom||''}" onchange="updatePartField(${rid},'uom',this.value)" style="width:100%;border:none;outline:none;font-size:0.78rem;padding:2px 4px;background:transparent;text-align:center"/></td>
-    <td><select onchange="updatePartField(${rid},'department',this.value)" style="width:100%;border:1px solid var(--border);border-radius:4px;font-size:0.75rem;padding:2px 4px;background:white">${deptOpts}</select></td>
-    <td><input type="text" id="pspec-${rid}" placeholder="Material, grade, dimensions..." value="${p.spec||''}" onchange="updatePartField(${rid},'spec',this.value)" style="width:100%;border:none;outline:none;font-family:var(--font-body);font-size:0.82rem;padding:2px 4px;background:transparent"/></td>
-    <td><button type="button" class="btn btn-danger btn-sm" style="padding:3px 7px" onclick="removePartsRow(${rid},'${_partsEditorContainerId}')"></button></td>
+    <td><input type="text" id="puom-${rid}" placeholder="pcs" value="${E(p.uom)}" ${lock} onchange="updatePartField(${rid},'uom',this.value)" style="width:100%;border:none;outline:none;font-size:0.78rem;padding:2px 4px;background:transparent;text-align:center"/></td>
+    <td><select id="pdept-${rid}" ${lockSel} onchange="updatePartField(${rid},'department',this.value)" style="width:100%;border:1px solid var(--border);border-radius:4px;font-size:0.75rem;padding:2px 4px;background:white">${deptOpts}</select></td>
+    <td><input type="text" id="pspec-${rid}" placeholder="Material, grade, dimensions..." value="${E(p.spec)}" ${lock} onchange="updatePartField(${rid},'spec',this.value)" style="width:100%;border:none;outline:none;font-family:var(--font-body);font-size:0.82rem;padding:2px 4px;background:transparent"/></td>
+    ${_partsEditorOpts.partNumbersOnly ? '' : `<td><button type="button" class="btn btn-danger btn-sm" style="padding:3px 7px" onclick="removePartsRow(${rid},'${_partsEditorContainerId}')" title="Remove item" aria-label="Remove item">&times;</button></td>`}
   </tr>`;
 }
-
+ 
+// Fill the Part Number column from a pasted list (one code per line, in row order).
+function applyBulkPartNumbers(containerId) {
+  const ta = document.getElementById('partsBulkPN'); if (!ta) return;
+  const overwrite = !!document.getElementById('partsBulkPNOverwrite')?.checked;
+  getPartsFromEditor(); // pull current DOM values into _partsEditorRows first
+  const lines = ta.value.split(/\r?\n/);
+  let filled = 0;
+  _partsEditorRows.forEach((r, i) => {
+    const code = (lines[i] || '').trim();
+    if (!code) return;
+    if (r.part_number && !overwrite) return;
+    r.part_number = code; filled++;
+  });
+  renderPartsEditor(containerId || _partsEditorContainerId);
+  if (typeof showToast === 'function') showToast(filled ? `Filled ${filled} part number${filled!==1?'s':''}` : 'No empty rows to fill (tick Overwrite to replace existing codes)', filled ? 'success' : 'info');
+}
+ 
 // ── Catalog autocomplete for production mode ──────────────────
 async function onPartNumInput(rowId, query, containerId) {
   updatePartField(rowId, 'part_number', query);
   const dd = document.getElementById(`pnum-dropdown-${rowId}`);
   if (!dd) return;
   if (!query || query.length < 1) { dd.style.display='none'; return; }
-
+ 
   // Ensure catalog is loaded
   if (!_partsCatalogCache) await _preloadPartsCatalog();
-
+ 
   const q = query.toLowerCase();
   const matches = (_partsCatalogCache||[]).filter(p =>
     p.part_number.toLowerCase().includes(q) ||
     p.part_name.toLowerCase().includes(q)
   ).slice(0, 10);
-
+ 
   if (!matches.length) { dd.style.display='none'; return; }
-
+ 
   // Store matches in a temporary lookup so onclick can reference by index (avoids HTML-attribute JSON escaping issues)
   dd._catalogMatches = matches;
-
+ 
   dd.style.display = 'block';
   dd.innerHTML = matches.map((p, idx) => `
     <div data-catalog-idx="${idx}"
@@ -1945,7 +1986,7 @@ async function onPartNumInput(rowId, query, containerId) {
       </div>
     </div>
   `).join('');
-
+ 
   // Attach click handlers via JS (not inline onclick) to avoid HTML-attribute JSON escaping issues
   dd.querySelectorAll('[data-catalog-idx]').forEach(el => {
     el.addEventListener('mousedown', function(e) {
@@ -1954,7 +1995,7 @@ async function onPartNumInput(rowId, query, containerId) {
       if (part) selectCatalogPart(rowId, part, containerId);
     });
   });
-
+ 
   // Close on outside click
   document.addEventListener('click', function _closer(e){
     if(!dd.contains(e.target) && e.target.id !== `pnum-${rowId}`){
@@ -1963,10 +2004,17 @@ async function onPartNumInput(rowId, query, containerId) {
     }
   });
 }
-
+ 
 function selectCatalogPart(rowId, partOrJson, containerId) {
   const part = (typeof partOrJson === 'string') ? JSON.parse(partOrJson) : partOrJson;
   const r = _partsEditorRows.find(r => r._id === rowId);
+  if (_partsEditorOpts.partNumbersOnly) {
+    // the item itself is fixed at this stage - only take the code (and catalog link)
+    if (r) { r.part_number = part.part_number; r.catalog_id = part.id; }
+    const pn = document.getElementById(`pnum-${rowId}`); if (pn) pn.value = part.part_number;
+    const d = document.getElementById(`pnum-dropdown-${rowId}`); if (d) d.style.display = 'none';
+    return;
+  }
   if (r) {
     r.part_number = part.part_number;
     r.name        = part.part_name;
@@ -2004,32 +2052,24 @@ function changeQty(rowId, delta) {
   const input=document.querySelector(`#prow-${rowId} .qty-input`); if(input) input.value=r.qty;
 }
 function getPartsFromEditor() {
+  // Read by element id - column positions differ between modes (part number column shown or not).
+  const val = (id) => { const el = document.getElementById(id); return el ? el.value : undefined; };
   _partsEditorRows.forEach(r=>{
-    const row=document.getElementById(`prow-${r._id}`); if(!row) return;
-    const inputs=row.querySelectorAll('input');
-    const selects=row.querySelectorAll('select');
-    if(_partsEditorProductionMode){
-      // In production mode columns: part_number(0), name(1), qty(2), uom(3), spec(4)
-      if(inputs[0]) r.part_number=inputs[0].value.trim();
-      if(inputs[1]) r.name=inputs[1].value.trim();
-      if(inputs[2]) r.qty=+inputs[2].value||1;
-      if(inputs[3]) r.uom=inputs[3].value.trim();
-      if(selects[0]) r.department=selects[0].value;
-      if(inputs[4]) r.spec=inputs[4].value.trim();
-    } else {
-      if(inputs[0]) r.name=inputs[0].value.trim();
-      if(inputs[1]) r.qty=+inputs[1].value||1;
-      if(inputs[2]) r.uom=inputs[2].value.trim();
-      if(selects[0]) r.department=selects[0].value;
-      if(inputs[3]) r.spec=inputs[3].value.trim();
-    }
+    if(!document.getElementById(`prow-${r._id}`)) return;
+    const pn = val(`pnum-${r._id}`);   if (pn !== undefined) r.part_number = pn.trim();
+    if (_partsEditorOpts.partNumbersOnly) return;
+    const nm = val(`pname-${r._id}`);  if (nm !== undefined) r.name = nm.trim();
+    const q  = val(`pqty-${r._id}`);   if (q  !== undefined) r.qty = +q || 1;
+    const u  = val(`puom-${r._id}`);   if (u  !== undefined) r.uom = u.trim();
+    const d  = val(`pdept-${r._id}`);  if (d  !== undefined) r.department = d;
+    const sp = val(`pspec-${r._id}`);  if (sp !== undefined) r.spec = sp.trim();
   });
   return _partsEditorRows.filter(r=>r.name).map(({part_number,catalog_id,name,qty,uom,department,spec})=>({
     part_number: part_number||'', catalog_id: catalog_id||null,
     name, qty:qty||1, uom:uom||'pcs', department:department||'', spec:spec||''
   }));
 }
-
+ 
 // Expose parts-editor functions called from inline HTML attributes
 window.addPartsRow        = addPartsRow;
 window.removePartsRow     = removePartsRow;
@@ -2038,13 +2078,14 @@ window.changeQty          = changeQty;
 window.getPartsFromEditor = getPartsFromEditor;
 window.onPartNumInput     = onPartNumInput;
 window.selectCatalogPart  = selectCatalogPart;
-
+window.applyBulkPartNumbers = applyBulkPartNumbers;
+ 
 }
 // ── SHARED NOTIFICATION BELL ─────────────────────────────────────────────
 // Call window.initNotifBell(currentUser, openPRCallback) once after login.
 window.initNotifBell = function(currentUser, openPRFn) {
   if (!currentUser) return;
-
+ 
   async function loadAndRender() {
     try {
       const { data } = await db.from('notifications')
@@ -2053,7 +2094,7 @@ window.initNotifBell = function(currentUser, openPRFn) {
       _renderBell(data || []);
     } catch(e) { console.warn('Notif load failed', e); }
   }
-
+ 
   function _renderBell(items) {
     let bell = document.getElementById('notifBell');
     if (!bell) {
@@ -2076,7 +2117,7 @@ window.initNotifBell = function(currentUser, openPRFn) {
         '</div>'
       ].join('');
       anchor.appendChild(bell);
-
+ 
       document.getElementById('notifBellBtn').addEventListener('click', function(e) {
         e.stopPropagation();
         var p = document.getElementById('notifPanel');
@@ -2093,23 +2134,23 @@ window.initNotifBell = function(currentUser, openPRFn) {
           }, 0);
         }
       });
-
+ 
       document.getElementById('notifMarkAll').addEventListener('click', async function() {
         try { await db.from('notifications').update({ is_read: true }).eq('user_id', currentUser.id).eq('is_read', false); } catch(e) {}
         await loadAndRender();
       });
     }
-
+ 
     var dot = document.getElementById('notifDot');
     if (dot) dot.style.display = items.length ? 'block' : 'none';
-
+ 
     var list = document.getElementById('notifList');
     if (!list) return;
     if (!items.length) {
       list.innerHTML = '<div style="padding:28px 16px;text-align:center;color:var(--gray-4);font-size:0.8rem">\u2705 You\'re all caught up!</div>';
       return;
     }
-
+ 
     list.innerHTML = items.map(function(n) {
       var msg = (n.message||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
       var ts  = typeof fmtDateTime === 'function' ? fmtDateTime(n.created_at) : n.created_at;
@@ -2120,7 +2161,7 @@ window.initNotifBell = function(currentUser, openPRFn) {
         '<div style="font-size:0.68rem;color:var(--gray-4);margin-top:3px">'+ts+'</div>'+
         '</div>';
     }).join('');
-
+ 
     list.querySelectorAll('._notif-item').forEach(function(el) {
       el.addEventListener('click', async function() {
         var nid = el.dataset.id, prId = el.dataset.pr;
@@ -2132,11 +2173,11 @@ window.initNotifBell = function(currentUser, openPRFn) {
       });
     });
   }
-
+ 
   loadAndRender();
   setInterval(loadAndRender, 60000);
 };
-
+ 
 // ── SHARED COMMENT BOX WITH @MENTION ─────────────────────────────────────
 // Call window.initCommentBox(inputId, dropdownId) after the modal renders.
 window.initCommentBox = function(inputId, dropdownId) {
@@ -2144,25 +2185,25 @@ window.initCommentBox = function(inputId, dropdownId) {
   var input = document.getElementById(inputId);
   var dd    = document.getElementById(dropdownId);
   if (!input || !dd) return;
-
+ 
   input.addEventListener('input', async function() {
     var text   = input.value;
     var cursor = input.selectionStart;
     var before = text.slice(0, cursor);
     var atIdx  = before.lastIndexOf('@');
-
+ 
     if (atIdx === -1 || (atIdx > 0 && /\S/.test(before[atIdx - 1]))) {
       dd.style.display = 'none'; _mentionStart = -1; return;
     }
     var query = before.slice(atIdx + 1);
     if (query.length > 25 || /\s{2}/.test(query)) { dd.style.display = 'none'; return; }
     _mentionStart = atIdx;
-
+ 
     var users = await window._loadAllUsers();
     var q = query.toLowerCase();
     var matches = users.filter(function(u) { return u.name.toLowerCase().includes(q); }).slice(0, 8);
     if (!matches.length) { dd.style.display = 'none'; return; }
-
+ 
     dd.style.display = 'block';
     dd.innerHTML = matches.map(function(u) {
       var initials = u.name.split(' ').map(function(n){ return n[0]; }).join('').slice(0,2);
@@ -2174,7 +2215,7 @@ window.initCommentBox = function(inputId, dropdownId) {
         '<span style="font-size:0.82rem;font-weight:500">'+u.name.replace(/</g,'&lt;')+'</span>'+
         '</div>';
     }).join('');
-
+ 
     dd.querySelectorAll('[data-name]').forEach(function(el) {
       el.addEventListener('mousedown', function(e) {
         e.preventDefault();
@@ -2192,7 +2233,7 @@ window.initCommentBox = function(inputId, dropdownId) {
     });
   });
 };
-
+ 
 // Shared renderComments exposed for all pages
 window.renderComments = window.renderComments || function(comments) {
   if (!comments || !comments.length)
@@ -2217,3 +2258,4 @@ window.renderComments = window.renderComments || function(comments) {
       '</div>';
   }).join('')+'</div>';
 };
+ 
