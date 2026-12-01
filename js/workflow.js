@@ -11,7 +11,7 @@
 // and on these being (re)defined by the page that uses a feature:
 //   window.wfAfterAction(prId)     refresh hook run after a state change
 // ============================================================
-
+ 
 // ------------------------------------------------------------
 // 1. FLAGS
 // Everything that changes an existing approval sequence is opt-in so it can
@@ -23,7 +23,7 @@ const WORKFLOW_FLAG_DEFAULTS = Object.freeze({
   po_before_payment:          false, // advance / payment request needs a generated PO first
   pi_tolerance_pct:           0      // PI increases up to this % clear automatically
 });
-
+ 
 let _wfFlagsCache = null;
 async function loadWorkflowFlags(force = false) {
   if (_wfFlagsCache && !force) return _wfFlagsCache;
@@ -45,6 +45,37 @@ async function loadWorkflowFlags(force = false) {
   return _wfFlagsCache;
 }
 function invalidateWorkflowFlags() { _wfFlagsCache = null; }
+ 
+// Technical verification is decided per request. procurement_requests.tech_verification_status:
+//   'not_required'                          -> skipped for this request
+//   'required' | 'pending' | 'rejected' | 'approved' -> this request goes through it
+//   null (older requests / not chosen)      -> follows the global Workflow Options switch
+function prNeedsTechVerification(pr, flags) {
+  const st = pr && pr.tech_verification_status;
+  if (st === 'not_required') return false;
+  if (st === 'required' || st === 'pending' || st === 'rejected' || st === 'approved') return true;
+  return !!(flags && flags.tech_verification_required);
+}
+// Procurement / master switch it on or off for one request while quotations are not uploaded yet.
+async function setPRTechVerification(required) {
+  const pr = currentPR, user = currentUser;
+  if (!pr || !user) return;
+  if (pr.phase !== 'procurement_active') { showToast('Technical verification can only be changed before quotations are uploaded', 'error'); return; }
+  if (!required && (pr.tech_verification_status === 'approved')) { showToast('This request is already technically verified', 'info'); return; }
+  showLoader(true);
+  const { error } = await db.from('procurement_requests')
+    .update({ tech_verification_status: required ? 'required' : 'not_required', updated_at: new Date().toISOString() })
+    .eq('id', pr.id);
+  if (!error) {
+    try { await window.postComment(pr.id, user.id, required
+      ? ' Technical verification switched ON for this request — datasheets go to the engineer before quotations.'
+      : ' Technical verification marked NOT required for this request — quotations can be uploaded directly.'); } catch (e) {}
+  }
+  showLoader(false);
+  if (error) { showToast('Error: ' + error.message, 'error'); return; }
+  showToast(required ? 'Technical verification required for this request' : 'Technical verification skipped for this request', 'success');
+  await _wfAfter(pr.id);
+}
 async function saveWorkflowFlags(flags, userId) {
   const clean = {
     tech_verification_required: !!flags.tech_verification_required,
@@ -59,7 +90,7 @@ async function saveWorkflowFlags(flags, userId) {
   invalidateWorkflowFlags();
   return { ok: true };
 }
-
+ 
 // Small shared helpers ---------------------------------------------------
 const _wfEsc = (v) => (typeof escHtml === 'function' ? escHtml(v) : String(v == null ? '' : v));
 const _wfNorm = (v) => (v == null ? '' : String(v)).trim();
@@ -80,7 +111,7 @@ async function _wfUploadDoc(file, folder, maxMB = 15) {
   const { data } = db.storage.from('attachments').getPublicUrl(path);
   return { name: file.name, type: file.type, url: data && data.publicUrl };
 }
-
+ 
 // ------------------------------------------------------------
 // 2. PURCHASE REQUEST EDITING + REVISION HISTORY
 // ------------------------------------------------------------
@@ -103,13 +134,24 @@ function canEditPR(pr, user) {
   if (pr.request_category === 'local_purchase') return false; // LP has its own pipeline
   return pr.created_by === user.id && PR_EDITABLE_PHASES.includes(pr.phase);
 }
-
+ 
+// Part numbers (On2Cook BOM RM codes) are reference data, not a commercial change, so the
+// requester may add / correct them at any stage until the request is closed - e.g. a BOM
+// uploaded without RM codes can be linked part-wise later.
+function canEditPartNumbers(pr, user) {
+  if (!pr || !user) return false;
+  if (PR_NEVER_EDITABLE.has(pr.phase) || pr.is_closed) return false;
+  if (!Array.isArray(pr.parts) || !pr.parts.length) return false;
+  if (user.role === 'master' || user.role === 'procurement_manager') return true;
+  return pr.created_by === user.id;
+}
+ 
 const PR_REV_FIELDS = [
   ['project_name', 'Project'], ['project_phase', 'Phase'], ['project_manager_name', 'Project Manager'],
   ['team_member_name', 'Team Member'], ['department', 'Department'], ['order_type', 'Order Type'],
   ['product_link', 'Product Link'], ['item_note', 'Item Tag / Note'], ['description', 'Description']
 ];
-
+ 
 function _wfSourcingArr(v) {
   if (Array.isArray(v)) return v;
   if (!v) return [];
@@ -117,18 +159,23 @@ function _wfSourcingArr(v) {
 }
 function _wfPartKey(p) { return _wfNorm(p.part_number || p.name).toLowerCase(); }
 function _wfPartLabel(p) { return `${_wfNorm(p.name) || _wfNorm(p.part_number) || 'Item'} × ${p.qty || 0}`; }
-
+ 
 function diffPRParts(oldParts, newParts) {
   const out = [];
   const oldList = (oldParts || []).map(p => ({ p, used: false }));
   const pool = new Map(); // key -> [entries]
   oldList.forEach(e => { const k = _wfPartKey(e.p); if (!pool.has(k)) pool.set(k, []); pool.get(k).push(e); });
+  const nameKey = (p) => _wfNorm(p.name).toLowerCase();
   (newParts || []).forEach(np => {
     const k = _wfPartKey(np);
-    const cand = (pool.get(k) || []).find(e => !e.used);
+    let cand = (pool.get(k) || []).find(e => !e.used);
+    // a part number added / changed on an existing item: match the old row by name instead
+    if (!cand && nameKey(np)) cand = oldList.find(e => !e.used && nameKey(e.p) === nameKey(np));
     if (!cand) { out.push({ field: 'part_added', label: 'Item added', from: null, to: _wfPartLabel(np) }); return; }
     cand.used = true;
     const op = cand.p, nm = _wfNorm(np.name) || _wfNorm(np.part_number);
+    if (_wfNorm(op.part_number) !== _wfNorm(np.part_number))
+      out.push({ field: 'part_number', label: `Part No. (${_wfNorm(np.name) || 'item'})`, from: _wfNorm(op.part_number) || null, to: _wfNorm(np.part_number) || null });
     if ((op.qty || 0) !== (np.qty || 0)) out.push({ field: 'part_qty', label: `Qty (${nm})`, from: String(op.qty || 0), to: String(np.qty || 0) });
     if (_wfNorm(op.spec) !== _wfNorm(np.spec)) out.push({ field: 'part_spec', label: `Spec (${nm})`, from: _wfNorm(op.spec) || null, to: _wfNorm(np.spec) || null });
     if (_wfNorm(op.uom) !== _wfNorm(np.uom)) out.push({ field: 'part_uom', label: `UOM (${nm})`, from: _wfNorm(op.uom) || null, to: _wfNorm(np.uom) || null });
@@ -138,7 +185,7 @@ function diffPRParts(oldParts, newParts) {
   oldList.filter(e => !e.used).forEach(e => out.push({ field: 'part_removed', label: 'Item removed', from: _wfPartLabel(e.p), to: null }));
   return out;
 }
-
+ 
 function diffPRFields(oldPR, newVals) {
   const out = [];
   const show = (field, v) => {
@@ -157,7 +204,7 @@ function diffPRFields(oldPR, newVals) {
   }
   return out;
 }
-
+ 
 // Reads the edit form produced by buildPRDetailEditableHTML() + buildPREditReasonHTML().
 function collectPREditValues() {
   const g = (id) => document.getElementById(id);
@@ -187,7 +234,7 @@ function collectPREditValues() {
   };
   return { vals, reason: g('editReqReason')?.value.trim() || '' };
 }
-
+ 
 function buildPREditReasonHTML() {
   return `<div class="form-group" style="margin-top:14px">
     <label class="form-label">Reason for change *</label>
@@ -195,17 +242,17 @@ function buildPREditReasonHTML() {
     <div style="font-size:0.72rem;color:var(--gray-4);margin-top:4px">The previous version is kept. Everyone working on this request sees the new revision and what changed.</div>
   </div>`;
 }
-
+ 
 async function savePRRevision(pr, newVals, reason, user) {
   const oldRev = pr.revision_no || 0;
   const changes = diffPRFields(pr, newVals).concat(diffPRParts(pr.parts || [], newVals.parts || []));
   if (!changes.length) return { ok: false, noChange: true };
-
+ 
   const snapshot = {};
   PR_REV_FIELDS.forEach(([k]) => { snapshot[k] = pr[k] == null ? null : pr[k]; });
   snapshot.sourcing = _wfSourcingArr(pr.sourcing);
   snapshot.parts = pr.parts || [];
-
+ 
   // 1) claim the revision slot (unique pr_id+revision_no doubles as an edit lock)
   const ins = await db.from('pr_revisions').insert({
     pr_id: pr.id, revision_no: oldRev, snapshot, changes, reason, changed_by: user.id
@@ -232,11 +279,11 @@ async function savePRRevision(pr, newVals, reason, user) {
   } catch (e) { console.warn('revision comment failed', e); }
   return { ok: true, changes, revision: oldRev + 1 };
 }
-
+ 
 function revBadgeHTML(rev) {
   return rev > 0 ? `<span style="font-family:var(--font-mono);font-size:0.62rem;font-weight:700;padding:1px 6px;margin-left:5px;border-radius:3px;background:#6366f114;color:#4f46e5;border:1px solid #6366f130;vertical-align:middle">Rev.${rev}</span>` : '';
 }
-
+ 
 // Placeholder emitted by buildPRDetailHTML; filled in when the modal opens.
 async function hydrateRevisionHistory() {
   const els = document.querySelectorAll('[data-rev-history]:not([data-loaded])');
@@ -270,7 +317,7 @@ async function hydrateRevisionHistory() {
   }
 }
 window.hydrateRevisionHistory = hydrateRevisionHistory;
-
+ 
 // ------------------------------------------------------------
 // 3. TECHNICAL DATASHEET / SPECIFICATION VERIFICATION
 //    Procurement uploads datasheets -> Engineer verifies -> back to Procurement
@@ -281,18 +328,18 @@ const DATASHEET_DOC_TYPES = {
   product_spec: 'Product specification', compliance: 'Compliance / certification', other: 'Other'
 };
 let _dsPending = []; // [{file, doc_type, vendor_id}]
-
+ 
 async function getDatasheets(prId) {
   const { data } = await db.from('pr_datasheets').select('*').eq('pr_id', prId).order('submission_no').order('uploaded_at');
   return data || [];
 }
-
+ 
 function _dsVendorOptions() {
   const list = (typeof allVendors !== 'undefined' && Array.isArray(allVendors)) ? allVendors : [];
   return '<option value="">Vendor (optional)</option>' + list.filter(v => v.is_active !== false)
     .map(v => `<option value="${v.id}" data-name="${_wfEsc(v.name)}">${_wfEsc(v.name)}</option>`).join('');
 }
-
+ 
 function _dsRenderPending() {
   const el = document.getElementById('dsUploadList'); if (!el) return;
   el.innerHTML = _dsPending.map((d, i) => `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:7px 10px;background:var(--off-white);border:1px solid var(--border);border-radius:6px;margin-top:6px">
@@ -312,7 +359,7 @@ function handleDatasheetFiles(ev) {
   if (ev.target && ev.target.value !== undefined) ev.target.value = '';
   _dsRenderPending();
 }
-
+ 
 // Procurement: upload panel (phase procurement_active, flag on, not yet verified)
 function buildDatasheetUploadSection(pr, rows) {
   _dsPending = [];
@@ -338,7 +385,7 @@ function buildDatasheetUploadSection(pr, rows) {
     <div style="margin-top:14px"><button class="btn btn-primary" onclick="submitDatasheetsForVerification()">Send to Engineer for Technical Verification →</button></div>
   </div>`;
 }
-
+ 
 async function submitDatasheetsForVerification() {
   const pr = currentPR, user = currentUser;
   if (!pr) return;
@@ -372,7 +419,7 @@ async function submitDatasheetsForVerification() {
     await _wfAfter(pr.id);
   } catch (e) { showLoader(false); showToast(e.message, 'error'); }
 }
-
+ 
 function _dsFileList(rows) {
   return rows.map(r => `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0;border-bottom:1px dashed var(--border);font-size:0.8rem">
       <span style="flex:1;min-width:150px"> <a href="${_wfEsc(r.file_url)}" target="_blank" rel="noopener" style="color:var(--red)">${_wfEsc(r.file_name)}</a></span>
@@ -381,7 +428,7 @@ function _dsFileList(rows) {
       ${r.review_notes ? `<span style="flex-basis:100%;font-size:0.72rem;color:var(--gray-3)">↳ ${_wfEsc(r.review_notes)}</span>` : ''}
     </div>`).join('');
 }
-
+ 
 // Read-only summary (procurement waiting / anyone viewing history)
 function buildDatasheetSummarySection(pr, rows, title) {
   if (!rows.length) return '';
@@ -389,7 +436,7 @@ function buildDatasheetSummarySection(pr, rows, title) {
     <div style="padding:9px 14px;background:rgba(99,102,241,0.07);font-weight:700;font-size:0.82rem;color:#4f46e5">${title || ' Technical Documents'}</div>
     <div style="padding:6px 14px 10px;background:white">${_dsFileList(rows)}</div></div>`;
 }
-
+ 
 // Engineer: verification panel (phase pending_tech_verification)
 function buildDatasheetReviewSection(pr, rows) {
   const lastSub = rows.length ? Math.max(...rows.map(r => r.submission_no)) : 0;
@@ -415,7 +462,7 @@ function buildDatasheetReviewSection(pr, rows) {
     ${history.length ? `<div style="margin-top:12px"><div class="detail-key" style="margin-bottom:4px">Earlier documents</div>${_dsFileList(history)}</div>` : ''}
   </div>`;
 }
-
+ 
 async function submitDatasheetReview() {
   const pr = currentPR, user = currentUser;
   const ids = window._dsReviewIds || [];
@@ -454,7 +501,7 @@ async function submitDatasheetReview() {
     await _wfAfter(pr.id);
   } catch (e) { showLoader(false); showToast(e.message, 'error'); }
 }
-
+ 
 // Route a set of quotations to PM or Director by INR value (same rule the engineer's
 // "Validate & Forward" step uses). Used when the engineer step is replaced by the
 // technical verification stage.
@@ -469,7 +516,7 @@ async function routeQuotationsForApproval(quotations) {
   const needsDirector = maxInr >= cfg.threshold_inr;
   return { phase: needsDirector ? 'pending_sandy_approval' : 'pending_pm_final_approval', needsDirector, maxInr, threshold: cfg.threshold_inr };
 }
-
+ 
 // ------------------------------------------------------------
 // 4. FINAL COMMERCIAL (PI) REVIEW
 //    Quoted value + adjustments + freight + packing/other + taxes/duties
@@ -483,7 +530,7 @@ function quoteFxRate(q) {
   const m = q.notes && q.notes.match(/[\s×x*]\s*([\d.]+)\s*=/);
   return m ? parseFloat(m[1]) : 0; // 0 = unknown
 }
-
+ 
 // Pure function — unit-tested.
 function computeFinalCommercial({ quoted, priceAdjustment = 0, freight = 0, packingOther = 0, taxesDuties = 0, fx = 1, tolerancePct = 0, thresholdInr = 5000 }) {
   const n = (v) => parseFloat(v) || 0;
@@ -503,10 +550,10 @@ function computeFinalCommercial({ quoted, priceAdjustment = 0, freight = 0, pack
     approverRole: finalInr >= thresholdInr ? 'director' : 'pm'
   };
 }
-
+ 
 const PI_CLEARED = ['auto_cleared', 'approved'];
 const piIsCleared = (row) => !!row && PI_CLEARED.includes(row.status);
-
+ 
 async function getFinalCommercialRows(prId) {
   const { data } = await db.from('pr_final_commercial').select('*').eq('pr_id', prId).order('version_no');
   return data || [];
@@ -517,7 +564,7 @@ function latestPIByQuotation(rows) {
   rows.forEach(r => { const k = r.quotation_id || '_'; if (!m[k] || r.version_no > m[k].version_no) m[k] = r; });
   return m;
 }
-
+ 
 // What the PO screen needs to know before it lets a PO be generated.
 async function piGateFor(prId, quotationId, flags) {
   if (!flags.pi_review_enabled) return { required: false, cleared: true, row: null };
@@ -526,7 +573,7 @@ async function piGateFor(prId, quotationId, flags) {
   const row = map[quotationId || '_'] || (quotationId ? null : Object.values(map)[0]) || null;
   return { required: true, cleared: piIsCleared(row), row };
 }
-
+ 
 function piStatusPill(row) {
   if (!row) return '';
   const m = {
@@ -536,7 +583,7 @@ function piStatusPill(row) {
   }[row.status] || ['#6b7280', row.status];
   return `<span style="font-size:0.68rem;font-weight:700;padding:2px 8px;border-radius:3px;background:${m[0]}18;color:${m[0]};border:1px solid ${m[0]}35">${m[1]}</span>`;
 }
-
+ 
 function _piBreakdownTable(row) {
   const c = row.currency;
   const line = (l, v) => `<tr><td style="padding:3px 10px 3px 0;color:var(--gray-3)">${l}</td><td style="text-align:right;font-family:var(--font-mono)">${_wfMoney(v, c)}</td></tr>`;
@@ -548,7 +595,7 @@ function _piBreakdownTable(row) {
     ${parseFloat(row.deviation_amount) ? `<tr><td style="color:#b45309;padding-top:2px">Change vs quotation</td><td style="text-align:right;color:#b45309;font-family:var(--font-mono)">${row.deviation_amount > 0 ? '+' : ''}${_wfMoney(row.deviation_amount, c)} (${row.deviation_pct > 0 ? '+' : ''}${row.deviation_pct}%)</td></tr>` : ''}
   </table>`;
 }
-
+ 
 // Procurement: one card per approved quotation
 function buildPIReviewCard(pr, q, row, flags) {
   const cur = q.currency || 'INR';
@@ -585,7 +632,7 @@ function buildPIReviewCard(pr, q, row, flags) {
     <button class="btn btn-primary" onclick="submitFinalCommercial('${k}')">Submit for Final Commercial Review →</button>
   </div>`;
 }
-
+ 
 async function piRecalc(qid) {
   const ctx = (window._piQuotes || {})[qid]; if (!ctx) return;
   const g = (s) => parseFloat(document.getElementById(`pi-${qid}-${s}`)?.value) || 0;
@@ -602,7 +649,7 @@ async function piRecalc(qid) {
   el.innerHTML = `Final commercial value: <strong style="font-family:var(--font-mono)">${_wfMoney(r.finalValue, cur)}</strong>
     ${r.delta ? ` <span style="color:var(--gray-3)">(${r.delta > 0 ? '+' : ''}${_wfMoney(r.delta, cur)}, ${r.pct > 0 ? '+' : ''}${r.pct}%)</span>` : ''}<br/>${msg}`;
 }
-
+ 
 async function submitFinalCommercial(qid) {
   const pr = currentPR, user = currentUser;
   const ctx = (window._piQuotes || {})[qid]; if (!pr || !ctx) return;
@@ -621,7 +668,7 @@ async function submitFinalCommercial(qid) {
   if (r.outcome !== 'no_change' && !reason) { showToast('Give the reason the value differs from the quotation', 'error'); return; }
   let role = r.approverRole;
   if (r.outcome === 'needs_approval' && role === 'pm' && !pr.assigned_pm_id) role = 'director';
-
+ 
   showLoader(true);
   try {
     const rows = await getFinalCommercialRows(pr.id);
@@ -653,7 +700,7 @@ async function submitFinalCommercial(qid) {
     await _wfAfter(pr.id);
   } catch (e) { showLoader(false); showToast(e.message, 'error'); }
 }
-
+ 
 // Approver panel (PM page for role 'pm', Master/Director page for role 'director')
 function canDecidePI(pr, user) {
   if (!pr || !user) return false;
@@ -661,7 +708,7 @@ function canDecidePI(pr, user) {
   if (pr.pi_approver_role === 'director') return user.role === 'director';
   return pr.assigned_pm_id === user.id;
 }
-
+ 
 async function buildPIApprovalPanel(pr, user) {
   const rows = await getFinalCommercialRows(pr.id);
   const pending = rows.filter(r => r.status === 'pending_approval');
@@ -686,7 +733,7 @@ async function buildPIApprovalPanel(pr, user) {
       : `<div style="font-size:0.78rem;color:var(--gray-3)">Waiting for ${pr.pi_approver_role === 'director' ? 'the Director' : 'the assigned Project Manager'}.</div>`}
   </div>`;
 }
-
+ 
 async function decidePI(decision) {
   const ctx = window._piCtx; if (!ctx) return;
   const { pr, user, rowIds } = ctx;
@@ -716,13 +763,14 @@ async function decidePI(decision) {
     await _wfAfter(pr.id);
   } catch (e) { showLoader(false); showToast(e.message, 'error'); }
 }
-
+ 
 // expose inline-handler entry points
 Object.assign(window, {
-  loadWorkflowFlags, invalidateWorkflowFlags, saveWorkflowFlags, canEditPR, collectPREditValues, buildPREditReasonHTML,
+  loadWorkflowFlags, invalidateWorkflowFlags, saveWorkflowFlags, canEditPR, canEditPartNumbers, prNeedsTechVerification, setPRTechVerification, collectPREditValues, buildPREditReasonHTML,
   savePRRevision, revBadgeHTML, diffPRParts, diffPRFields,
   handleDatasheetFiles, dsUpdate, dsRemove, submitDatasheetsForVerification, submitDatasheetReview,
   buildDatasheetUploadSection, buildDatasheetReviewSection, buildDatasheetSummarySection, getDatasheets, routeQuotationsForApproval,
   computeFinalCommercial, quoteFxRate, piGateFor, piIsCleared, getFinalCommercialRows, latestPIByQuotation,
   buildPIReviewCard, piRecalc, submitFinalCommercial, buildPIApprovalPanel, decidePI, canDecidePI
 });
+ 
